@@ -33,12 +33,40 @@ export type ExternalService = {
 
 export type DocumentLink = {
   title: string
-  category: "Budget" | "Balance Sheet" | "Audit" | "AMRUT / Reforms" | "Plans & Reports" | "e-Patrika" | "Other"
+  category:
+    | "Budget"
+    | "Balance Sheet"
+    | "Audit"
+    | "AMRUT / Reforms"
+    | "Plans & Reports"
+    | "e-Patrika"
+    | "Other"
   year?: string
   href: string
 }
 
-export type Official = { name: string; designation: string; designationHi?: string } & Source
+/**
+ * A municipal office-holder. This is the single source for every leadership
+ * card (homepage and Administration & Team page) — never hardcode names,
+ * photographs or messages in components.
+ */
+export type Official = {
+  id: string
+  /** Ascending display order. */
+  order: number
+  name: string
+  nameHi: string
+  /** Office only (e.g. "Chairman"); the municipality name is appended from `identity`. */
+  designation: string
+  designationHi: string
+  /**
+   * Official photograph under /public. Omit until the office has confirmed
+   * which photograph belongs to this person — a neutral placeholder is shown.
+   */
+  photo?: { src: string; alt: string; width: number; height: number }
+  /** Approved welcome message, verbatim. Omit unless supplied by the office. */
+  message?: { en?: string; hi?: string }
+} & Source
 
 export type Notice = {
   id: string
@@ -82,7 +110,9 @@ export type SiteConfig = {
   externalServices: ExternalService[]
   documents: { items: DocumentLink[]; note?: string } & Source
   rti: { guidanceHi: string[]; officerNote: string }
-  grievance: { channels: Array<{ title: string; description: string; href?: string }> }
+  grievance: {
+    channels: Array<{ title: string; description: string; href?: string }>
+  }
   /** Primary navigation for the config-driven layout. */
   nav: NavItem[]
 }

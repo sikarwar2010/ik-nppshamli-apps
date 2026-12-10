@@ -9,9 +9,10 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 
-import { publishableContact, site } from "@/lib/site"
+import { publishableContact, publishedOfficials, site } from "@/lib/site"
 import type { DocumentLink, ExternalService } from "@/sites/types"
 
+import { LeadershipCards } from "./Leadership"
 import { PageHeader } from "./PageHeader"
 
 const container = "mx-auto max-w-7xl px-4 md:px-8"
@@ -294,6 +295,34 @@ export function SiteHome() {
         </ul>
       </section>
 
+      {publishedOfficials().length ? (
+        <section
+          id="leadership"
+          aria-labelledby="leadership-heading"
+          className={`${container} pb-12`}
+        >
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            <h2
+              id="leadership-heading"
+              className="text-brand text-2xl font-bold"
+            >
+              Leadership{" "}
+              <span className="text-gold-text text-lg font-medium" lang="hi">
+                · नेतृत्व
+              </span>
+            </h2>
+            <Link
+              href="/staff"
+              className="text-brand-2 inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
+            >
+              Administration &amp; Team{" "}
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+          <LeadershipCards className="mt-4" />
+        </section>
+      ) : null}
+
       <section
         aria-labelledby="services-heading"
         className={`${container} pb-12`}
@@ -431,6 +460,60 @@ export function SiteAbout() {
           </aside>
         ) : null}
       </div>
+    </>
+  )
+}
+
+export function SiteAdministration() {
+  const { identity } = site
+  return (
+    <>
+      <PageHeader
+        title="Administration & Team"
+        titleHi="प्रशासन एवं टीम"
+        description={`${identity.nameEn} is governed by an elected board led by the Chairman, while the Executive Officer heads the municipal administration and its departments.`}
+      />
+      <section
+        id="leadership"
+        aria-labelledby="leadership-heading"
+        className={`${container} py-10 md:py-12`}
+      >
+        <h2 id="leadership-heading" className="text-brand text-2xl font-bold">
+          Leadership{" "}
+          <span className="text-gold-text text-lg font-medium" lang="hi">
+            · नेतृत्व
+          </span>
+        </h2>
+        <p className="text-ink-2 mt-1 text-base" lang="hi">
+          {identity.nameHi} का नेतृत्व निर्वाचित अध्यक्ष करते हैं तथा अधिशासी
+          अधिकारी पालिका प्रशासन के प्रमुख हैं।
+        </p>
+        <LeadershipCards className="mt-6" />
+      </section>
+      <section
+        aria-labelledby="team-heading"
+        className="border-line bg-page border-t"
+      >
+        <div className={`${container} py-10 md:py-12`}>
+          <h2 id="team-heading" className="text-brand text-2xl font-bold">
+            Team{" "}
+            <span className="text-gold-text text-lg font-medium" lang="hi">
+              · पालिका टीम
+            </span>
+          </h2>
+          <p className="text-ink-2 mt-3 max-w-3xl text-base leading-relaxed">
+            Details of ward councillors and departmental officers will be
+            published here once confirmed by the municipal office. For any
+            department, please contact the office.
+          </p>
+          <Link
+            href="/contact"
+            className="text-brand-2 mt-3 inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
+          >
+            Contact the office <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </div>
+      </section>
     </>
   )
 }

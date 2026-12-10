@@ -5,8 +5,8 @@ import { notFound } from "next/navigation"
 import { site } from "@/lib/site"
 
 export const metadata: Metadata = {
-  title: "Staff",
-  description: `Staff — ${site.identity.nameEn}.`,
+  title: "Administration & Team",
+  description: `Chairman, Executive Officer and administration of ${site.identity.nameEn}.`,
 }
 
 /**

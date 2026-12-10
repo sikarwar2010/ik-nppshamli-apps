@@ -2,6 +2,7 @@ import { SiteFooter } from "@/components/site/SiteFooter"
 import { SiteHeader } from "@/components/site/SiteHeader"
 import {
   SiteAbout,
+  SiteAdministration,
   SiteContact,
   SiteGrievance,
   SiteHome,
@@ -21,9 +22,9 @@ const variant: SiteVariant = {
   Grievance: SiteGrievance,
   Departments: null,
   Schemes: null,
-  Staff: null,
+  Staff: SiteAdministration,
   Gallery: null,
-  extraPaths: [],
+  extraPaths: ["/staff"],
 }
 
 export default variant

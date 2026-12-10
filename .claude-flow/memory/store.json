@@ -701,6 +701,15 @@
       "lastAccessed": "2026-12-10T07:59:42.604Z",
       "accessCount": 0,
       "expiresAt": "2027-01-09T07:59:42.604Z"
+    },
+    "cmd-1796897489006": {
+      "key": "cmd-1796897489006",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps && git status --short && cat apps/web/content/people.ts && sed -n 1,400p apps/web/components/site/cards.tsx | grep -n \\\"\\\" | sed -n 1,400p | head -250\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T10:11:29.006Z",
+      "lastAccessed": "2026-12-10T10:11:29.006Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T10:11:29.006Z"
     }
   },
   "version": "3.0.0"

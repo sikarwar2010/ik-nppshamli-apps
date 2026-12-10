@@ -14,6 +14,13 @@ export function publishableContact(cfg: SiteConfig = site) {
   return cfg.contact.verified ? cfg.contact : null
 }
 
+/** Verified office-holders in display order — the only source for leadership cards. */
+export function publishedOfficials(cfg: SiteConfig = site) {
+  return cfg.officials
+    .filter((o) => o.verified)
+    .sort((a, b) => a.order - b.order)
+}
+
 export function absoluteUrl(path = "/"): string {
   return `${site.origin}${path.startsWith("/") ? path : `/${path}`}`
 }

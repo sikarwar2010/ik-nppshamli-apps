@@ -21,7 +21,10 @@ export const shamli: SiteConfig = {
     town: "Shamli",
     district: "Shamli",
     state: "Uttar Pradesh",
-    logo: { src: "/branding/up-government-logo.png", alt: "Government of Uttar Pradesh emblem" },
+    logo: {
+      src: "/branding/up-government-logo.png",
+      alt: "Government of Uttar Pradesh emblem",
+    },
   },
   seo: {
     title: "Nagar Palika Parishad Shamli",
@@ -73,19 +76,54 @@ export const shamli: SiteConfig = {
     "पाँच साल के बच्चों को पोलियो की खुराक अवश्य पिलवाएँ।",
     "सार्वजनिक स्थानों पर धूम्रपान न करें।",
     "जल ही जीवन है, इसका सही उपयोग करें।",
-  ].map((text) => ({ text, source: REF, reviewedOn: REVIEWED, verified: true })),
+  ].map((text) => ({
+    text,
+    source: REF,
+    reviewedOn: REVIEWED,
+    verified: true,
+  })),
   // The reference site's notices and tenders pages return HTTP 500, so there
   // is no verified notice to publish yet. Add entries here once approved.
   notices: [],
-  // The reference site lists a 2020-era board (20 members) while the portal
-  // now has 25 wards — withheld until the current board is confirmed.
-  officials: [],
+  // Leadership shown on the homepage and the Administration & Team page.
+  // Names match the official contact page ("श्री अरविन्द कुमार संगल (अध्यक्ष)",
+  // "श्री विनोद कुमार सोलंकी (अधिषासी अधिकारी)"); display spellings as approved by
+  // the project owner on 2026-12-10. No photograph or message has been
+  // supplied and verified yet, so a neutral placeholder is rendered and no
+  // message is shown — add `photo` / `message` here once approved.
+  // The 2020-era ward board (20 members; the portal now has 25 wards) stays
+  // withheld until the current board is confirmed.
+  officials: [
+    {
+      id: "chairman",
+      order: 1,
+      name: "Arvind Sangal",
+      nameHi: "श्री अरविंद संगल",
+      designation: "Chairman",
+      designationHi: "अध्यक्ष",
+      source: `${REF}/contact.aspx`,
+      reviewedOn: "2026-12-10",
+      verified: true,
+    },
+    {
+      id: "executive-officer",
+      order: 2,
+      name: "Vinod Kumar Solanki",
+      nameHi: "श्री विनोद कुमार सोलंकी",
+      designation: "Executive Officer",
+      designationHi: "अधिशासी अधिकारी",
+      source: `${REF}/contact.aspx`,
+      reviewedOn: "2026-12-10",
+      verified: true,
+    },
+  ],
   externalServices: [
     {
       id: "property-tax",
       title: "Property (House) Tax",
       titleHi: "सम्पत्ति (गृह) कर",
-      description: "Search your property by Property ID, view dues and pay online.",
+      description:
+        "Search your property by Property ID, view dues and pay online.",
       href: "/propertytax",
       operator: "Nagar Palika Parishad Shamli",
     },
@@ -93,7 +131,8 @@ export const shamli: SiteConfig = {
       id: "birth-death",
       title: "Birth & Death Registration",
       titleHi: "जन्म / मृत्यु पंजीकरण",
-      description: "Civil Registration System of the Registrar General of India.",
+      description:
+        "Civil Registration System of the Registrar General of India.",
       href: "http://crsorgi.gov.in/web/index.php/auth/login",
       operator: "Office of the Registrar General, India",
     },
@@ -101,7 +140,8 @@ export const shamli: SiteConfig = {
       id: "e-nagarsewa",
       title: "e-Nagarsewa Online Payment",
       titleHi: "ई-नगरसेवा ऑनलाइन भुगतान",
-      description: "Uttar Pradesh urban local bodies payment portal (e.g. sewerage tax).",
+      description:
+        "Uttar Pradesh urban local bodies payment portal (e.g. sewerage tax).",
       href: "http://e-nagarsewaup.gov.in/onlinepay/",
       operator: "Government of Uttar Pradesh",
     },
@@ -117,7 +157,8 @@ export const shamli: SiteConfig = {
       id: "e-suvidha",
       title: "e-Suvidha Shamli",
       titleHi: "ई-सुविधा शामली",
-      description: "Citizen facilitation portal listed on the municipality's website.",
+      description:
+        "Citizen facilitation portal listed on the municipality's website.",
       href: "http://shamli.onlineesuvidha.co.in/",
       operator: "Third-party service listed by the municipality",
     },
@@ -125,7 +166,8 @@ export const shamli: SiteConfig = {
       id: "jansunwai",
       title: "Jansunwai – Grievance Redressal",
       titleHi: "जनसुनवाई – समाधान",
-      description: "Integrated Grievance Redressal System of the Government of Uttar Pradesh.",
+      description:
+        "Integrated Grievance Redressal System of the Government of Uttar Pradesh.",
       href: "https://jansunwai.up.nic.in/",
       operator: "Government of Uttar Pradesh",
     },
@@ -150,12 +192,14 @@ export const shamli: SiteConfig = {
     channels: [
       {
         title: "Jansunwai (IGRS, Uttar Pradesh)",
-        description: "Register and track a complaint with the State's official grievance system.",
+        description:
+          "Register and track a complaint with the State's official grievance system.",
         href: "https://jansunwai.up.nic.in/",
       },
       {
         title: "Municipal office",
-        description: "Call or write to the Nagar Palika Parishad office (details on the Contact page).",
+        description:
+          "Call or write to the Nagar Palika Parishad office (details on the Contact page).",
         href: "/contact",
       },
     ],
@@ -163,6 +207,7 @@ export const shamli: SiteConfig = {
   nav: [
     { label: "Home", labelHi: "मुख्य पृष्ठ", href: "/" },
     { label: "About", labelHi: "पालिका को जानें", href: "/about" },
+    { label: "Administration", labelHi: "प्रशासन", href: "/staff" },
     { label: "Property Tax", labelHi: "गृह कर", href: "/propertytax" },
     { label: "e-Services", labelHi: "ई-सेवाएँ", href: "/services" },
     { label: "Notices", labelHi: "सूचना", href: "/notices" },
