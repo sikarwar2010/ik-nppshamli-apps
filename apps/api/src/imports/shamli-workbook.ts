@@ -18,11 +18,26 @@ import { parseGisSurveyId } from "@workspace/types"
 
 import { parseFloorsRaw, type ParsedFloor } from "../surveys/floors.util"
 
-export const SHAMLI_PRESET = "shamli-v3-39"
+/** Original 39-column export (no Sector Number). */
+export const SHAMLI_PRESET_V3 = "shamli-v3-39"
+/** 40-column export: "Sector Number" inserted after "Ward Name". */
+export const SHAMLI_PRESET_V4 = "shamli-v4-40"
+export const SHAMLI_PRESETS = [SHAMLI_PRESET_V3, SHAMLI_PRESET_V4] as const
+export type ShamliPreset = (typeof SHAMLI_PRESETS)[number]
+/** Preset written by the exporter (current source layout). */
+export const SHAMLI_EXPORT_PRESET: ShamliPreset = SHAMLI_PRESET_V4
+
+export function isShamliPreset(
+  value: string | null | undefined
+): value is ShamliPreset {
+  return (SHAMLI_PRESETS as readonly string[]).includes(value ?? "")
+}
+
 export const SURVEY_SHEET = "Survey Data"
 export const IMAGE_SHEET = "Parcel Images"
 
-export const SURVEY_HEADERS = [
+/** Columns of the 39-column layout, in source order. All are required. */
+export const SURVEY_HEADERS_V3 = [
   "SN",
   "Status",
   "Surveyor Name",
@@ -64,6 +79,39 @@ export const SURVEY_HEADERS = [
   "Longitude",
 ] as const
 
+export const SECTOR_NUMBER_HEADER = "Sector Number"
+
+/** Columns of the 40-column layout, in source order. */
+export const SURVEY_HEADERS_V4 = [
+  ...SURVEY_HEADERS_V3.slice(0, SURVEY_HEADERS_V3.indexOf("Ward Name") + 1),
+  SECTOR_NUMBER_HEADER,
+  ...SURVEY_HEADERS_V3.slice(SURVEY_HEADERS_V3.indexOf("Ward Name") + 1),
+] as const
+
+/** Every Survey Data column the importer understands (current export order). */
+export const SURVEY_HEADERS = SURVEY_HEADERS_V4
+
+export const PRESET_SURVEY_HEADERS: Record<
+  ShamliPreset,
+  readonly SurveyHeader[]
+> = {
+  [SHAMLI_PRESET_V3]: SURVEY_HEADERS_V3,
+  [SHAMLI_PRESET_V4]: SURVEY_HEADERS_V4,
+}
+
+/**
+ * Controlled aliases: normalized spelling seen in source exports → canonical
+ * header. Kept deliberately short; anything else must match a canonical name
+ * (case- and whitespace-insensitive) or it is reported as unknown.
+ */
+const SURVEY_HEADER_ALIASES: Record<string, SurveyHeader> = {
+  "is muncipal water supply": "Is Municipal Water Supply",
+  "is muncipal waste service": "Is Municipal Waste Service",
+  "sector no": SECTOR_NUMBER_HEADER,
+  "sector no.": SECTOR_NUMBER_HEADER,
+  "old property no": "old property Number",
+}
+
 export const IMAGE_HEADERS = [
   "Property ID",
   "Ward Name",
@@ -75,8 +123,19 @@ export const IMAGE_HEADERS = [
   "Image URL",
 ] as const
 
-export type SurveyHeader = (typeof SURVEY_HEADERS)[number]
+export type SurveyHeader = (typeof SURVEY_HEADERS_V4)[number]
 export type ImageHeader = (typeof IMAGE_HEADERS)[number]
+
+/**
+ * Exact source text per column. "Sector Number" is absent for shamli-v3-39
+ * files so `sourceExtras.source.values` mirrors the uploaded columns.
+ */
+export type SurveyValues = Record<
+  Exclude<SurveyHeader, typeof SECTOR_NUMBER_HEADER>,
+  string
+> & {
+  [SECTOR_NUMBER_HEADER]?: string
+}
 
 /** Source status text → portal SurveyStatus. Raw text is kept in `sourceStatus`. */
 export const STATUS_MAP: Record<string, "ACTIVE" | "DRAFT"> = {
@@ -108,6 +167,12 @@ export type ShamliSurveyData = {
   ownerName: string | null
   ownerFatherName: string | null
   mobile: string | null
+  /**
+   * `undefined` when the workbook has no Sector Number column (shamli-v3-39):
+   * the field is then neither compared nor written, so an existing value is
+   * never erased by an older-format file.
+   */
+  sectorNumber?: string | null
   isSlum: boolean
   parcelNo: string | null
   propertyNo: string | null
@@ -144,7 +209,7 @@ export type ParsedSurveyRow = {
   sn: string
   wardNumber: number | null
   wardLabel: string
-  values: Record<SurveyHeader, string>
+  values: SurveyValues
   data: ShamliSurveyData | null
   floors: ParsedFloor[]
   issues: WorkbookIssue[]
@@ -161,7 +226,30 @@ export type ParsedImageRow = {
   issues: WorkbookIssue[]
 }
 
+export type HeaderMatch = {
+  /** 1-based column index in the uploaded sheet. */
+  column: number
+  found: string
+  mappedTo: string | null
+  via: "exact" | "normalized" | "alias" | null
+}
+
+export type SheetHeaderMapping<H extends string> = {
+  /** Canonical header → 1-based column index. */
+  columns: Partial<Record<H, number>>
+  matches: HeaderMatch[]
+  issues: WorkbookIssue[]
+}
+
 export type ShamliWorkbookParse = {
+  /** Detected layout; null when the Survey Data headers fit no preset. */
+  preset: ShamliPreset | null
+  /** Plain-language explanation of the detected layout (or why it failed). */
+  formatSummary: string
+  headerMapping: {
+    survey: HeaderMatch[]
+    images: HeaderMatch[]
+  }
   structuralErrors: WorkbookIssue[]
   surveys: ParsedSurveyRow[]
   images: ParsedImageRow[]
@@ -183,7 +271,8 @@ const EXCEL_EPOCH_MS = Date.UTC(1899, 11, 30)
 export function sourceCellText(value: unknown): string {
   if (value == null) return ""
   if (typeof value === "string") return value
-  if (typeof value === "number") return Number.isFinite(value) ? String(value) : ""
+  if (typeof value === "number")
+    return Number.isFinite(value) ? String(value) : ""
   if (typeof value === "boolean") return value ? "TRUE" : "FALSE"
   if (value instanceof Date) return value.toISOString()
   if (typeof value === "object") {
@@ -287,52 +376,189 @@ function sameIdentifier(a: string, b: string): boolean {
 
 // ─── Workbook ──────────────────────────────────────────────────
 
-function readHeaders(sheet: ExcelJS.Worksheet, count: number): string[] {
+/** Header text for matching: Unicode NFC, whitespace collapsed, lower-case. */
+export function normalizeHeader(text: string): string {
+  return text.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase()
+}
+
+/** Raw header texts of row 1 (index 0 = column A). */
+export function readHeaderRow(sheet: ExcelJS.Worksheet): string[] {
   const headerRow = sheet.getRow(1)
+  const count = Math.max(headerRow.cellCount, sheet.columnCount)
   const headers: string[] = []
-  for (let col = 1; col <= Math.max(count, sheet.columnCount); col++) {
-    headers.push(sourceCellText(headerRow.getCell(col).value).trim())
+  for (let col = 1; col <= count; col++) {
+    headers.push(sourceCellText(headerRow.getCell(col).value))
   }
   return headers
 }
 
-/** True when the first sheet looks like the Shamli 39-column survey export. */
+/** True when the headers look like a Shamli survey export (any preset). */
 export function isShamliSurveyHeaderRow(headers: string[]): boolean {
-  const set = new Set(headers.map((h) => h.trim()))
-  return (
-    set.has("Property Id") && set.has("Unit No") && set.has("Surveyor Name")
+  const set = new Set(headers.map(normalizeHeader))
+  return ["Property Id", "Unit No", "Surveyor Name"].every((h) =>
+    set.has(normalizeHeader(h))
   )
 }
 
-function checkHeaders(
+/** Codes that make a workbook unimportable as a whole (not row-level). */
+export const STRUCTURAL_ISSUE_CODES = new Set([
+  "SHEET_MISSING",
+  "MISSING_COLUMN",
+  "DUPLICATE_COLUMN",
+  "UNKNOWN_COLUMN",
+  // Legacy codes stored on jobs created before header-based mapping.
+  "HEADER_MISMATCH",
+  "UNEXPECTED_COLUMNS",
+])
+
+/**
+ * Maps header texts to canonical columns by name (never by position):
+ * exact → case/whitespace-insensitive → controlled alias. Unknown and
+ * duplicated headers are reported, not ignored.
+ */
+export function resolveSheetHeaders<H extends string>(
   sheetName: string,
   actual: string[],
-  expected: readonly string[]
-): WorkbookIssue[] {
+  known: readonly H[],
+  aliases: Readonly<Record<string, H>> = {}
+): SheetHeaderMapping<H> {
+  const byNormalized = new Map(
+    known.map((h) => [normalizeHeader(h), h] as const)
+  )
+  const columns: Partial<Record<H, number>> = {}
+  const matches: HeaderMatch[] = []
   const issues: WorkbookIssue[] = []
-  expected.forEach((name, i) => {
-    if (actual[i] !== name) {
-      issues.push({
-        sheet: sheetName,
-        rowNumber: 1,
-        severity: "error",
-        code: "HEADER_MISMATCH",
-        field: name,
-        message: `Column ${i + 1} must be "${name}" (found "${actual[i] ?? ""}")`,
-      })
-    }
-  })
-  const extra = actual.slice(expected.length).filter(Boolean)
-  if (extra.length > 0) {
+  const structural = (code: string, message: string, field?: string) =>
     issues.push({
       sheet: sheetName,
       rowNumber: 1,
       severity: "error",
-      code: "UNEXPECTED_COLUMNS",
-      message: `Unexpected extra columns: ${extra.join(", ")}`,
+      code,
+      message,
+      field,
     })
+
+  actual.forEach((found, index) => {
+    const column = index + 1
+    const norm = normalizeHeader(found)
+    if (norm === "") return // trailing / spacer column without a header
+    let mappedTo: H | null = null
+    let via: HeaderMatch["via"] = null
+    if ((known as readonly string[]).includes(found)) {
+      mappedTo = found as H
+      via = "exact"
+    } else if (byNormalized.has(norm)) {
+      mappedTo = byNormalized.get(norm)!
+      via = "normalized"
+    } else if (aliases[norm]) {
+      mappedTo = aliases[norm]!
+      via = "alias"
+    }
+    matches.push({ column, found, mappedTo, via })
+    if (mappedTo == null) {
+      structural(
+        "UNKNOWN_COLUMN",
+        `Column ${column} "${found}" is not a recognised ${sheetName} column`
+      )
+      return
+    }
+    const previous = columns[mappedTo]
+    if (previous != null) {
+      structural(
+        "DUPLICATE_COLUMN",
+        `Columns ${previous} and ${column} both map to "${mappedTo}"; remove one so the value is unambiguous`,
+        mappedTo
+      )
+      return
+    }
+    columns[mappedTo] = column
+  })
+  return { columns, matches, issues }
+}
+
+function missingColumnIssues(
+  sheetName: string,
+  columns: Partial<Record<string, number>>,
+  required: readonly string[]
+): WorkbookIssue[] {
+  return required
+    .filter((h) => columns[h] == null)
+    .map((h) => ({
+      sheet: sheetName,
+      rowNumber: 1,
+      severity: "error" as const,
+      code: "MISSING_COLUMN",
+      field: h,
+      message: `Required column "${h}" is missing`,
+    }))
+}
+
+/** Survey Data header mapping + preset detection from the actual headers. */
+export function resolveSurveyHeaders(actual: string[]): {
+  preset: ShamliPreset | null
+  mapping: SheetHeaderMapping<SurveyHeader>
+  summary: string
+} {
+  const mapping = resolveSheetHeaders(
+    SURVEY_SHEET,
+    actual,
+    SURVEY_HEADERS_V4,
+    SURVEY_HEADER_ALIASES
+  )
+  const hasSector = mapping.columns[SECTOR_NUMBER_HEADER] != null
+  const candidate: ShamliPreset = hasSector
+    ? SHAMLI_PRESET_V4
+    : SHAMLI_PRESET_V3
+  const expected = PRESET_SURVEY_HEADERS[candidate]
+  mapping.issues.push(
+    ...missingColumnIssues(SURVEY_SHEET, mapping.columns, expected)
+  )
+
+  const errors = mapping.issues.filter((i) => i.severity === "error")
+  if (errors.length > 0) {
+    const missing = errors
+      .filter((i) => i.code === "MISSING_COLUMN")
+      .map((i) => `"${i.field}"`)
+    const unknown = mapping.matches
+      .filter((m) => m.mappedTo == null)
+      .map((m) => `"${m.found}"`)
+    const parts = [
+      missing.length ? `missing ${missing.join(", ")}` : "",
+      unknown.length ? `unrecognised ${unknown.join(", ")}` : "",
+      errors.some((i) => i.code === "DUPLICATE_COLUMN")
+        ? "duplicated columns"
+        : "",
+    ].filter(Boolean)
+    return {
+      preset: null,
+      mapping,
+      summary: `The "${SURVEY_SHEET}" sheet does not match a supported survey layout (${SHAMLI_PRESETS.join(" or ")}): ${parts.join("; ")}.`,
+    }
   }
-  return issues
+
+  const order = mapping.matches
+    .filter((m) => m.mappedTo != null)
+    .map((m) => m.mappedTo as SurveyHeader)
+  const reordered = order.some((h, i) => h !== expected[i])
+  const renamed = mapping.matches.filter(
+    (m) => m.via === "normalized" || m.via === "alias"
+  ).length
+  return {
+    preset: candidate,
+    mapping,
+    summary:
+      `Detected the ${expected.length}-column survey layout (${candidate})` +
+      (hasSector
+        ? `, which includes "${SECTOR_NUMBER_HEADER}"`
+        : `, without "${SECTOR_NUMBER_HEADER}"`) +
+      "." +
+      (reordered
+        ? " Columns are in a non-standard order and were matched by header name."
+        : "") +
+      (renamed
+        ? ` ${renamed} header(s) matched ignoring case/spacing or by a known alias.`
+        : ""),
+  }
 }
 
 function rowIsBlank(values: string[]): boolean {
@@ -347,6 +573,10 @@ export function parseShamliWorkbook(
   const surveySheet = workbook.getWorksheet(SURVEY_SHEET)
   const imageSheet = workbook.getWorksheet(IMAGE_SHEET)
   const sheetRowCounts: Record<string, number> = {}
+  let preset: ShamliPreset | null = null
+  let formatSummary = `Workbook must contain "${SURVEY_SHEET}" and "${IMAGE_SHEET}" sheets.`
+  let surveyMapping: SheetHeaderMapping<SurveyHeader> | null = null
+  let imageMapping: SheetHeaderMapping<ImageHeader> | null = null
 
   if (!surveySheet) {
     structuralErrors.push({
@@ -367,25 +597,42 @@ export function parseShamliWorkbook(
     })
   }
   if (surveySheet) {
-    structuralErrors.push(
-      ...checkHeaders(
-        SURVEY_SHEET,
-        readHeaders(surveySheet, SURVEY_HEADERS.length),
-        SURVEY_HEADERS
-      )
-    )
+    const resolved = resolveSurveyHeaders(readHeaderRow(surveySheet))
+    preset = resolved.preset
+    formatSummary = resolved.summary
+    surveyMapping = resolved.mapping
+    structuralErrors.push(...resolved.mapping.issues)
   }
   if (imageSheet) {
-    structuralErrors.push(
-      ...checkHeaders(
-        IMAGE_SHEET,
-        readHeaders(imageSheet, IMAGE_HEADERS.length),
-        IMAGE_HEADERS
-      )
+    imageMapping = resolveSheetHeaders(
+      IMAGE_SHEET,
+      readHeaderRow(imageSheet),
+      IMAGE_HEADERS
     )
+    imageMapping.issues.push(
+      ...missingColumnIssues(IMAGE_SHEET, imageMapping.columns, IMAGE_HEADERS)
+    )
+    structuralErrors.push(...imageMapping.issues)
+    if (preset && imageMapping.issues.length > 0) {
+      formatSummary += ` The "${IMAGE_SHEET}" sheet headers are invalid.`
+    }
   }
-  if (structuralErrors.length > 0 || !surveySheet || !imageSheet) {
+  const headerMapping = {
+    survey: surveyMapping?.matches ?? [],
+    images: imageMapping?.matches ?? [],
+  }
+  if (
+    structuralErrors.length > 0 ||
+    !surveySheet ||
+    !imageSheet ||
+    !preset ||
+    !surveyMapping ||
+    !imageMapping
+  ) {
     return {
+      preset,
+      formatSummary,
+      headerMapping,
       structuralErrors,
       surveys: [],
       images: [],
@@ -394,12 +641,20 @@ export function parseShamliWorkbook(
     }
   }
 
-  const surveys = parseSurveyRows(surveySheet, options.ulbCode)
+  const surveys = parseSurveyRows(
+    surveySheet,
+    surveyMapping.columns,
+    preset,
+    options.ulbCode
+  )
   sheetRowCounts[SURVEY_SHEET] = surveys.length
-  const images = parseImageRows(imageSheet, surveys)
+  const images = parseImageRows(imageSheet, imageMapping.columns, surveys)
   sheetRowCounts[IMAGE_SHEET] = images.length
 
   return {
+    preset,
+    formatSummary,
+    headerMapping,
     structuralErrors,
     surveys,
     images,
@@ -410,21 +665,27 @@ export function parseShamliWorkbook(
 
 function parseSurveyRows(
   sheet: ExcelJS.Worksheet,
+  columns: Partial<Record<SurveyHeader, number>>,
+  preset: ShamliPreset,
   ulbCode?: string
 ): ParsedSurveyRow[] {
   const rows: ParsedSurveyRow[] = []
   const seenIds = new Map<string, number>()
+  const headers = PRESET_SURVEY_HEADERS[preset]
+  const hasSector = preset === SHAMLI_PRESET_V4
 
   for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber++) {
     const excelRow = sheet.getRow(rowNumber)
-    const rawCells = SURVEY_HEADERS.map((_, i) => excelRow.getCell(i + 1).value)
+    // Cells are read through the header map, never by fixed position.
+    const rawCells = headers.map((h) => excelRow.getCell(columns[h]!).value)
     const texts = rawCells.map(sourceCellText)
     if (rowIsBlank(texts)) continue
 
+    // Only the columns present in the file (source order of the preset).
     const values = Object.fromEntries(
-      SURVEY_HEADERS.map((h, i) => [h, texts[i] ?? ""])
-    ) as Record<SurveyHeader, string>
-    const raw = (h: SurveyHeader) => rawCells[SURVEY_HEADERS.indexOf(h)]
+      headers.map((h, i) => [h, texts[i] ?? ""])
+    ) as SurveyValues
+    const raw = (h: SurveyHeader) => rawCells[headers.indexOf(h)]
     const issues: WorkbookIssue[] = []
     const propertyId = values["Property Id"]
     const add = (
@@ -531,37 +792,69 @@ function parseSurveyRows(
       water: parseYesNo(values["Is Municipal Water Supply"]),
       waste: parseYesNo(values["Is Municipal Waste Service"]),
     }
-    if (bools.isSlum.issue) add("error", "INVALID_BOOLEAN", bools.isSlum.issue, "Is Slum")
+    if (bools.isSlum.issue)
+      add("error", "INVALID_BOOLEAN", bools.isSlum.issue, "Is Slum")
     if (bools.water.issue)
-      add("error", "INVALID_BOOLEAN", bools.water.issue, "Is Municipal Water Supply")
+      add(
+        "error",
+        "INVALID_BOOLEAN",
+        bools.water.issue,
+        "Is Municipal Water Supply"
+      )
     if (bools.waste.issue)
-      add("error", "INVALID_BOOLEAN", bools.waste.issue, "Is Municipal Waste Service")
+      add(
+        "error",
+        "INVALID_BOOLEAN",
+        bools.waste.issue,
+        "Is Municipal Waste Service"
+      )
 
     const areas = {
       plot: parseDecimalText(values["Plot Area SqFt"]),
       plinth: parseDecimalText(values["Plinth Area SqFt"]),
       built: parseDecimalText(values["Total Built Up Area SqFt"]),
     }
-    if (areas.plot.issue) add("error", "INVALID_NUMBER", areas.plot.issue, "Plot Area SqFt")
+    if (areas.plot.issue)
+      add("error", "INVALID_NUMBER", areas.plot.issue, "Plot Area SqFt")
     if (areas.plinth.issue)
       add("error", "INVALID_NUMBER", areas.plinth.issue, "Plinth Area SqFt")
     if (areas.built.issue)
-      add("error", "INVALID_NUMBER", areas.built.issue, "Total Built Up Area SqFt")
+      add(
+        "error",
+        "INVALID_NUMBER",
+        areas.built.issue,
+        "Total Built Up Area SqFt"
+      )
 
     const lat = parseDecimalText(values.Latitude, 7)
     const lng = parseDecimalText(values.Longitude, 7)
     if (lat.issue) add("error", "INVALID_NUMBER", lat.issue, "Latitude")
     if (lng.issue) add("error", "INVALID_NUMBER", lng.issue, "Longitude")
     if (lat.value != null && Math.abs(Number(lat.value)) > 90) {
-      add("error", "INVALID_COORDINATE", "Latitude must be between -90 and 90", "Latitude")
+      add(
+        "error",
+        "INVALID_COORDINATE",
+        "Latitude must be between -90 and 90",
+        "Latitude"
+      )
     }
     if (lng.value != null && Math.abs(Number(lng.value)) > 180) {
-      add("error", "INVALID_COORDINATE", "Longitude must be between -180 and 180", "Longitude")
+      add(
+        "error",
+        "INVALID_COORDINATE",
+        "Longitude must be between -180 and 180",
+        "Longitude"
+      )
     }
 
     const connections = parseIntegerText(values["Total Water Connection"])
     if (connections.issue)
-      add("error", "INVALID_NUMBER", connections.issue, "Total Water Connection")
+      add(
+        "error",
+        "INVALID_NUMBER",
+        connections.issue,
+        "Total Water Connection"
+      )
 
     const floorsRaw = nullable(values.Floors)
     const floors = parseFloorsRaw(floorsRaw)
@@ -597,6 +890,9 @@ function parseSurveyRows(
             ownerName: nullable(values["Owner Name"]),
             ownerFatherName: nullable(values["Owner Father Name"]),
             mobile: nullable(values["Mobile No"]),
+            ...(hasSector
+              ? { sectorNumber: nullable(values[SECTOR_NUMBER_HEADER] ?? "") }
+              : {}),
             isSlum: bools.isSlum.value ?? false,
             parcelNo: nullable(values["Parcel No"]),
             propertyNo: nullable(values["Unit No"]),
@@ -644,6 +940,7 @@ function tryParseUrl(text: string): URL | null {
 
 function parseImageRows(
   sheet: ExcelJS.Worksheet,
+  columns: Partial<Record<ImageHeader, number>>,
   surveys: ParsedSurveyRow[]
 ): ParsedImageRow[] {
   const byPropertyId = new Map(
@@ -654,8 +951,8 @@ function parseImageRows(
 
   for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber++) {
     const excelRow = sheet.getRow(rowNumber)
-    const texts = IMAGE_HEADERS.map((_, i) =>
-      sourceCellText(excelRow.getCell(i + 1).value)
+    const texts = IMAGE_HEADERS.map((h) =>
+      sourceCellText(excelRow.getCell(columns[h]!).value)
     )
     if (rowIsBlank(texts)) continue
     const values = Object.fromEntries(
@@ -710,8 +1007,17 @@ function parseImageRows(
       ? Number(values["Ward Number"].trim())
       : null
     if (wardNumber == null) {
-      add("error", "WARD_UNRESOLVED", `Ward Number "${values["Ward Number"]}" is not a number`, "Ward Number")
-    } else if (survey && survey.wardNumber != null && survey.wardNumber !== wardNumber) {
+      add(
+        "error",
+        "WARD_UNRESOLVED",
+        `Ward Number "${values["Ward Number"]}" is not a number`,
+        "Ward Number"
+      )
+    } else if (
+      survey &&
+      survey.wardNumber != null &&
+      survey.wardNumber !== wardNumber
+    ) {
       add(
         "error",
         "IMAGE_WARD_MISMATCH",
@@ -723,7 +1029,12 @@ function parseImageRows(
     const sourceUrl = values["Image URL"]
     const url = tryParseUrl(sourceUrl)
     if (!url || (url.protocol !== "https:" && url.protocol !== "http:")) {
-      add("error", "IMAGE_URL_INVALID", `Image URL "${sourceUrl}" is not an http(s) URL`, "Image URL")
+      add(
+        "error",
+        "IMAGE_URL_INVALID",
+        `Image URL "${sourceUrl}" is not an http(s) URL`,
+        "Image URL"
+      )
     } else if (seenUrls.has(sourceUrl)) {
       add(
         "error",

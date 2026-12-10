@@ -171,9 +171,34 @@ export function PaymentReceiptView({
           </section>
         </div>
 
+        {receipt.allocations?.length ? (
+          <section
+            className="breakdown"
+            aria-label="Taxes settled by this payment"
+          >
+            <div className="col-head">Settled by this payment</div>
+            <table>
+              <tbody>
+                {receipt.allocations.map((a) => (
+                  <tr key={a.head}>
+                    <td>{ALLOCATION_LABEL[a.head] ?? a.head}</td>
+                    <td className="num">₹{money(a.amount)}</td>
+                  </tr>
+                ))}
+                {receipt.outstandingNow != null ? (
+                  <tr className="total">
+                    <td>Balance outstanding for the year</td>
+                    <td className="num">₹{money(receipt.outstandingNow)}</td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </section>
+        ) : null}
+
         {receipt.taxBreakdown ? (
           <section className="breakdown" aria-label="Tax components">
-            <div className="col-head">Tax components (at payment)</div>
+            <div className="col-head">Annual tax demand</div>
             <table>
               <tbody>
                 <tr>
@@ -224,6 +249,13 @@ export function PaymentReceiptView({
       </article>
     </div>
   )
+}
+
+const ALLOCATION_LABEL: Record<string, string> = {
+  PROPERTY_TAX: "Property tax / गृह कर",
+  WATER_TAX: "Water tax / जल कर",
+  DRAINAGE_TAX: "Drainage tax / जल निकासी कर",
+  PENALTY: "Penalty / दंड",
 }
 
 const RECEIPT_CSS = `

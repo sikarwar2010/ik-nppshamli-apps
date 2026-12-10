@@ -23,7 +23,9 @@ test.describe("portal smoke", () => {
 
   test("forgot password page shows admin contact message", async ({ page }) => {
     await page.goto("/forgot-password")
-    await expect(page.getByText(/Password recovery/i)).toBeVisible()
+    await expect(
+      page.getByRole("heading", { name: /Password recovery/i })
+    ).toBeVisible()
     await expect(page.getByText(/initiated by an administrator/i)).toBeVisible()
   })
 })

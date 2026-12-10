@@ -5,14 +5,14 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --color-gov-blue-dark: #0A2540;
+  --color-gov-blue-dark: #0a2540;
   --color-gov-blue-medium: #134074;
-  --color-gov-blue-light: #EEF4F8;
-  --color-gov-saffron: #FF9933;
-  --color-gov-saffron-dark: #E07A1D;
-  --color-gov-orange-light: #FFF5EC;
-  --color-gov-red: #D62828;
-  --color-gov-green: #2E7D32;
+  --color-gov-blue-light: #eef4f8;
+  --color-gov-saffron: #ff9933;
+  --color-gov-saffron-dark: #e07a1d;
+  --color-gov-orange-light: #fff5ec;
+  --color-gov-red: #d62828;
+  --color-gov-green: #2e7d32;
 
   --animate-marquee: marquee 40s linear infinite;
 
@@ -28,22 +28,37 @@
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-family:
+    "Inter",
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    Oxygen,
+    Ubuntu,
+    Cantarell,
+    sans-serif;
   overflow-x: hidden;
   scroll-behavior: smooth;
 }
 
 /* Custom helper classes */
 .gov-gradient-blue {
-  background: linear-gradient(135deg, #0A2540 0%, #134074 100%);
+  background: linear-gradient(135deg, #0a2540 0%, #134074 100%);
 }
 
 .gov-gradient-saffron {
-  background: linear-gradient(135deg, #FF9933 0%, #E07A1D 100%);
+  background: linear-gradient(135deg, #ff9933 0%, #e07a1d 100%);
 }
 
 .gov-gradient-flag {
-  background: linear-gradient(to right, rgba(255, 153, 51, 0.1) 0%, rgba(255, 255, 255, 0.8) 50%, rgba(46, 125, 50, 0.1) 100%);
+  background: linear-gradient(
+    to right,
+    rgba(255, 153, 51, 0.1) 0%,
+    rgba(255, 255, 255, 0.8) 50%,
+    rgba(46, 125, 50, 0.1) 100%
+  );
 }
 
 .glass-card {
@@ -73,7 +88,7 @@ body {
 
 /* Highlight style */
 ::selection {
-  background-color: #FF9933;
+  background-color: #ff9933;
   color: white;
 }
 
@@ -200,5 +215,90 @@ body {
 
   html {
     @apply font-sans;
+  }
+}
+
+/* ─── Municipal design system ───────────────────────────────────────────
+ * Institutional palette (contrast ratios against the background they are used
+ * on, WCAG 2.2): brand #123D35 on white 12.0:1 · brand-2 #1E5145 9.1:1 ·
+ * ink #18252B on page 14.6:1 · ink-2 #52616A on page 6.0:1 · gold-text
+ * #8A6526 on white 5.3:1 · gold-fill #D9B77A under brand text 6.3:1.
+ * Gold #B58A45 (3.1:1) is decorative only: rules, borders, icons ≥ 3:1,
+ * never body text. Tokens are generic; the Shamli build also re-points the
+ * legacy gov-* utilities to them (see html[data-site="shamli"] below).
+ */
+@theme {
+  --color-brand: #123d35;
+  --color-brand-2: #1e5145;
+  --color-brand-tint: #eef3ef;
+  --color-gold: #b58a45;
+  --color-gold-text: #8a6526;
+  --color-gold-fill: #d9b77a;
+  --color-gold-fill-hover: #e4c893;
+  --color-page: #f8f7f2;
+  --color-surface: #ffffff;
+  --color-ink: #18252b;
+  --color-ink-2: #52616a;
+  --color-line: #e1e5e2;
+
+  --font-deva:
+    var(--font-noto-deva), "Noto Sans Devanagari", var(--font-sans), sans-serif;
+}
+
+html[data-site="shamli"] {
+  --color-gov-blue-dark: #123d35;
+  --color-gov-blue-medium: #1e5145;
+  --color-gov-blue-light: #eef3ef;
+  --color-gov-saffron: #d9b77a;
+  --color-gov-saffron-dark: #8a6526;
+  --color-gov-orange-light: #f6efe2;
+  --color-gov-green: #1e5145;
+  --primary: #123d35;
+  --primary-foreground: #ffffff;
+  --ring: #1e5145;
+}
+
+html[data-site="shamli"] body {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  color: var(--color-ink);
+}
+
+html[data-site="shamli"] ::selection {
+  background-color: #123d35;
+  color: #ffffff;
+}
+
+/* Devanagari: its own face, taller lines, never letter-spaced or uppercased
+   (tracking and case transforms break conjuncts and matras). */
+:lang(hi) {
+  font-family: var(--font-deva);
+  line-height: 1.7;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Visible keyboard focus everywhere. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* Text-size control (header) scales the root size; layout uses rem. */
+html[data-text-size="large"] {
+  font-size: 112.5%;
+}
+
+html[data-text-size="larger"] {
+  font-size: 125%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

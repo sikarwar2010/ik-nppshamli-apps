@@ -11,8 +11,10 @@ import {
   ShieldCheck,
 } from "lucide-react"
 import Link from "next/link"
-import { useParams } from "next/navigation"
+import { useParams, useSearchParams } from "next/navigation"
 import { useRef, useState, type FormEvent } from "react"
+
+import type { TaxHead } from "@workspace/types"
 
 import { PaymentProcessSteps } from "@/components/propertytax/payment-process-steps"
 import { PropertySummaryCard } from "@/components/propertytax/property-summary-card"
@@ -21,7 +23,11 @@ import {
   TaxSummaryCard,
 } from "@/components/propertytax/tax-summary-card"
 import { openAtomAipayCheckout } from "@/lib/atom-checkout"
-import { isHouseTaxPayable } from "@/lib/property-tax-format"
+import {
+  formatHouseTaxMoney,
+  houseTaxOutstanding,
+  isHouseTaxPayable,
+} from "@/lib/property-tax-format"
 import { citizenPayErrorMessage } from "@/lib/property-tax-pay-errors"
 import {
   createPublicPropertyTaxPayment,
@@ -30,9 +36,28 @@ import {
 import { PublicApiError } from "@/lib/public-api"
 import { site } from "@/lib/site"
 
+type PayChoice = "ALL" | TaxHead
+
+const PAY_CHOICE_LABEL: Record<PayChoice, string> = {
+  ALL: "All outstanding taxes",
+  PROPERTY_TAX: "Property tax only",
+  WATER_TAX: "Water tax only",
+  DRAINAGE_TAX: "Drainage tax only",
+  PENALTY: "Penalty only",
+}
+
 export default function PropertyTaxPayPage() {
   const params = useParams<{ id: string }>()
   const id = typeof params.id === "string" ? params.id : ""
+  // ?tax=water / ?tax=property preselects a single tax (e.g. "Pay water tax").
+  const taxParam = useSearchParams().get("tax")
+  const initialChoice: PayChoice =
+    taxParam === "water"
+      ? "WATER_TAX"
+      : taxParam === "property"
+        ? "PROPERTY_TAX"
+        : "ALL"
+  const [choice, setChoice] = useState<PayChoice>(initialChoice)
 
   const [mobile, setMobile] = useState("")
   const [email, setEmail] = useState("")
@@ -53,6 +78,7 @@ export default function PropertyTaxPayPage() {
         surveyId: id,
         payerMobile: mobile,
         payerEmail: email.trim() || undefined,
+        heads: choice === "ALL" ? undefined : [choice],
       }),
     onSuccess: async (data) => {
       try {
@@ -83,6 +109,21 @@ export default function PropertyTaxPayPage() {
   const dues = duesQuery.data
   const alreadyPaid = dues?.paidForAssessmentYear === true
   const payable = dues != null && isHouseTaxPayable(dues)
+  // Options: everything outstanding, or one tax at a time (separate ledgers).
+  const headOptions = (dues?.ledger?.heads ?? []).filter(
+    (h) => h.outstanding > 0
+  )
+  const effectiveChoice: PayChoice =
+    choice !== "ALL" && !headOptions.some((h) => h.head === choice)
+      ? "ALL"
+      : choice
+  const amountToPay =
+    dues == null
+      ? 0
+      : effectiveChoice === "ALL"
+        ? houseTaxOutstanding(dues)
+        : (headOptions.find((h) => h.head === effectiveChoice)?.outstanding ??
+          0)
   const loadError =
     duesQuery.error instanceof PublicApiError
       ? duesQuery.error.message
@@ -205,8 +246,8 @@ export default function PropertyTaxPayPage() {
                     </p>
                     <p className="mt-1 text-amber-900/80">
                       Published tax rates may be missing or set to zero. Please
-                      contact {site.identity.nameEn} or try again after rates are
-                      updated.
+                      contact {site.identity.nameEn} or try again after rates
+                      are updated.
                     </p>
                   </>
                 )}
@@ -232,6 +273,47 @@ export default function PropertyTaxPayPage() {
                     be changed.
                   </p>
                 </div>
+
+                {headOptions.length > 1 ? (
+                  <fieldset className="mt-6">
+                    <legend className="mb-2 text-xs font-bold tracking-wider text-slate-700 uppercase">
+                      What would you like to pay?
+                    </legend>
+                    <div className="space-y-2">
+                      {(
+                        [
+                          {
+                            head: "ALL" as const,
+                            outstanding: houseTaxOutstanding(dues!),
+                          },
+                          ...headOptions,
+                        ] as const
+                      ).map((o) => (
+                        <label
+                          key={o.head}
+                          className="has-[:checked]:border-gov-blue-dark has-[:checked]:bg-gov-blue-light flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"
+                        >
+                          <span className="flex items-center gap-3">
+                            <input
+                              type="radio"
+                              name="pay-choice"
+                              value={o.head}
+                              checked={effectiveChoice === o.head}
+                              onChange={() => setChoice(o.head)}
+                              className="size-4 accent-[var(--color-gov-blue-dark)]"
+                            />
+                            <span className="font-semibold text-slate-800">
+                              {PAY_CHOICE_LABEL[o.head]}
+                            </span>
+                          </span>
+                          <span className="font-bold text-slate-950 tabular-nums">
+                            ₹{formatHouseTaxMoney(o.outstanding)}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                ) : null}
 
                 <div className="mt-6 space-y-5">
                   <div>
@@ -294,7 +376,7 @@ export default function PropertyTaxPayPage() {
                 <button
                   type="submit"
                   disabled={payMutation.isPending || checkoutStarted}
-                  className="bg-gov-saffron hover:bg-gov-saffron-dark focus-visible:ring-gov-saffron mt-6 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl px-8 py-4 text-sm font-bold text-white transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-70"
+                  className="bg-gov-blue-dark hover:bg-gov-blue-medium focus-visible:ring-gov-blue-medium mt-6 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl px-8 py-4 text-sm font-bold text-white transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   {payMutation.isPending || checkoutStarted ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -304,7 +386,7 @@ export default function PropertyTaxPayPage() {
                   <span>
                     {payMutation.isPending || checkoutStarted
                       ? "Proceeding to payment..."
-                      : "Pay Online"}
+                      : `Pay ₹${formatHouseTaxMoney(amountToPay)} online`}
                   </span>
                 </button>
 

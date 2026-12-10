@@ -121,7 +121,7 @@ export function PaymentProcessSteps({
                     isComplete
                       ? "border-gov-green bg-gov-green text-white"
                       : isCurrent
-                        ? "border-gov-saffron bg-gov-saffron text-white"
+                        ? "border-gov-blue-dark bg-gov-blue-dark text-white"
                         : "border-slate-300 bg-white text-slate-400"
                   }`}
                 >
@@ -168,13 +168,11 @@ export function PaymentProcessSteps({
                 </div>
 
                 {isCurrent ? (
-                  <span className="bg-gov-saffron absolute -top-2 right-2 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
+                  <span className="bg-gov-blue-dark absolute -top-2 right-2 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
                     Current
                   </span>
                 ) : null}
-                {isComplete ? (
-                  <span className="sr-only">Completed</span>
-                ) : null}
+                {isComplete ? <span className="sr-only">Completed</span> : null}
               </li>
             )
           })}

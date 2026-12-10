@@ -53,7 +53,8 @@ export default function PropertyTaxReceiptPage() {
               {isSuccess ? "Payment Successful" : "Payment receipt"}
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Official online house tax payment receipt for {site.identity.nameEn}.
+              Official online house tax payment receipt for{" "}
+              {site.identity.nameEn}.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -78,7 +79,7 @@ export default function PropertyTaxReceiptPage() {
               type="button"
               onClick={handlePrint}
               disabled={!isSuccess}
-              className="bg-gov-saffron hover:bg-gov-saffron-dark focus-visible:ring-gov-saffron inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="bg-gov-blue-dark hover:bg-gov-blue-medium focus-visible:ring-gov-blue-medium inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Printer className="h-4 w-4" aria-hidden />
               Print Receipt
@@ -135,9 +136,7 @@ export default function PropertyTaxReceiptPage() {
           </div>
         ) : null}
 
-        {receipt && isSuccess ? (
-          <PaymentReceiptView receipt={receipt} />
-        ) : null}
+        {receipt && isSuccess ? <PaymentReceiptView receipt={receipt} /> : null}
       </div>
     </div>
   )

@@ -47,10 +47,7 @@ import { cn } from "@workspace/ui/lib/utils"
 
 import { useCan } from "@/hooks/use-permission"
 import { api } from "@/lib/api"
-import {
-  formatCatalogDisplay,
-  formatCatalogLabel,
-} from "@/lib/catalog-labels"
+import { formatCatalogDisplay, formatCatalogLabel } from "@/lib/catalog-labels"
 import {
   ULB_NAME,
   floorUsageChecks,
@@ -138,6 +135,8 @@ type SurveyDetail = {
   surveyorName: string | null
   assessmentYear: string | null
   oldPropertyNo: string | null
+  /** "Sector Number" from the 40-column Shamli export (read-only, imported). */
+  sectorNumber?: string | null
   propertyType: string | null
   latitude: string | null
   longitude: string | null
@@ -457,14 +456,12 @@ export default function SurveyDetailPage() {
             label="Owner Father Name"
             value={displayWithFallback(s.ownerFatherName, "N/A")}
           />
-          <Field
-            label="Mobile No"
-            value={displayWithFallback(s.mobile, "—")}
-          />
+          <Field label="Mobile No" value={displayWithFallback(s.mobile, "—")} />
           <Field
             label="Ward Name"
             value={`Ward ${s.ward.number} — ${s.ward.name}`}
           />
+          <Field label="Sector Number" value={s.sectorNumber} />
           <Field label="Is Slum" value={yn(s.isSlum)} />
         </FieldGrid>
       </SectionCard>
@@ -523,14 +520,8 @@ export default function SurveyDetailPage() {
             label="Year of Construction"
             value={formatCatalogDisplay(s.yearOfConstruction)}
           />
-          <Field
-            label="Situation"
-            value={formatCatalogDisplay(s.situation)}
-          />
-          <Field
-            label="Road Type"
-            value={formatCatalogDisplay(s.roadType)}
-          />
+          <Field label="Situation" value={formatCatalogDisplay(s.situation)} />
+          <Field label="Road Type" value={formatCatalogDisplay(s.roadType)} />
         </FieldGrid>
       </SectionCard>
 
@@ -571,8 +562,8 @@ export default function SurveyDetailPage() {
           Derived floor totals:{" "}
           {floorTotals.length
             ? floorTotals
-              .map((row) => `${row.label.toUpperCase()} ${row.area} sq ft`)
-              .join(" — ")
+                .map((row) => `${row.label.toUpperCase()} ${row.area} sq ft`)
+                .join(" — ")
             : "—"}
         </p>
 
@@ -606,7 +597,7 @@ export default function SurveyDetailPage() {
                         ? formatCatalogLabel(floor.usageFactor)
                         : "—"}
                     </TableCell>
-                    <TableCell className="max-w-[16rem] whitespace-normal break-words">
+                    <TableCell className="max-w-[16rem] break-words whitespace-normal">
                       {floor.buildingType
                         ? formatCatalogLabel(floor.buildingType)
                         : "—"}

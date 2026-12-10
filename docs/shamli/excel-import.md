@@ -1,9 +1,33 @@
 # Shamli survey workbook import
 
 Imports the Shamli survey export (e.g. `3-Lajpat-Rai.xlsx`) — sheets **Survey Data**
-(39 columns) and **Parcel Images** (8 columns) — into the portal. Detected automatically
-by header (`Property Id`, `Unit No`, `Surveyor Name`) as preset `shamli-v3-39`; the Chhata
-presets are unchanged.
+and **Parcel Images** (8 columns) — into the portal. A workbook is recognised as Shamli by its
+headers (`Property Id`, `Unit No`, `Surveyor Name`); the Chhata presets are unchanged.
+
+## Supported layouts (presets)
+
+| Preset | Survey Data columns | Difference |
+| --- | --- | --- |
+| `shamli-v3-39` | 39 | original export |
+| `shamli-v4-40` | 40 | adds **Sector Number** after *Ward Name* (exports since Dec 2026) |
+
+The preset is **detected from the actual headers**, never from column positions:
+
+- Each header is matched exactly, then case-/whitespace-insensitively (Unicode NFC), then via a
+  short controlled alias list (`Is Muncipal Water Supply`, `Sector No`, …) in `shamli-workbook.ts`.
+- Columns may appear in any order; cells are read through the resolved header map.
+- A *Sector Number* column selects `shamli-v4-40`; without it the file is `shamli-v3-39`.
+- Structural problems are reported once each, with a plain-language summary
+  (`report.formatSummary`) and the full header mapping (`report.headerMapping`):
+  `MISSING_COLUMN`, `DUPLICATE_COLUMN` (two headers mapping to one field), `UNKNOWN_COLUMN`
+  (unrecognised header — never silently dropped), `SHEET_MISSING`. Any of these fails the
+  upload before anything is written.
+- Trailing columns with an empty header are ignored.
+
+**History:** the 39-column validator compared headers by position, so the 40-column file
+`3-Lajpat-Rai.xlsx` failed with `[HEADER_MISMATCH] Column 11 must be "Is Slum" (found "Sector
+Number")` plus 28 shifted-column errors and 1 extra-column error (30 total). Fixed by the
+header-based mapping above.
 
 Code: `apps/api/src/imports/shamli-workbook.ts` (parse/validate, pure),
 `shamli-import.service.ts` (DB), `shamli-excel-export.ts` (export), CLIs in `apps/api/src/cli/`.
@@ -65,6 +89,7 @@ row number (`sourceRowNumber`) for audit.
 | Owner Name / Owner Father Name | `ownerName` / `ownerFatherName` | text |
 | Mobile No | `mobile` | exact text (`0000000000` kept) |
 | Ward Name | `wardId` | number before ` - ` (`3 - Lajpat Rai` → ward 3); must match the Property Id ward segment |
+| Sector Number (v4 only) | `sectorNumber` | exact text; blank/`N/A` → NULL. For `shamli-v3-39` files the field is neither compared nor written, so an older-format file never erases it |
 | Is Slum | `isSlum` | Yes/No (N/A → false, the existing column default) |
 | Parcel No | `parcelNo` | exact text (`00001`) |
 | Unit No | `propertyNo` | exact text (`001`, `000`) |
@@ -105,9 +130,19 @@ Created surveys are soft-deleted, updated surveys restored from the snapshot, im
 pre-existing surveys removed. It refuses if records were edited after the import (`--force`
 overrides). For a full restore use the pre-import `pg_dump`.
 
+## Tests
+
+- Parser (no DB): `pnpm --filter api exec jest src/imports/shamli-workbook.spec.ts` — v3/v4, reordered,
+  aliases, missing/duplicate/unknown headers, dates, numbers, Hindi text, and the three real
+  workbooks when present in `fixtures/survey/shamli-v4-40/` (not committed: personal data).
+- Database (destructive, disposable DB only — name must contain `test`):
+  `IMPORT_IT_DATABASE_URL=postgresql://itest:itest@127.0.0.1:55440/itest npx jest --config test/jest-e2e.json shamli-import`
+  (run `prisma migrate deploy` against it first). Never point it at port 5433/5434 shared stacks.
+
 ## Export
 
-`POST /api/v1/exports/surveys` produces the same two sheets, headers, order and cell types as the
+`POST /api/v1/exports/surveys` produces the current 40-column layout (`shamli-v4-40`); the reconciliation
+exports in the source file's own layout so v3 files still round-trip. Same sheets, headers, order and cell types as the
 source when `ULB_CODE=800645` (or `format: "shamli"`). The reconciliation re-imports this export
 and compares every cell with the source workbook.
 

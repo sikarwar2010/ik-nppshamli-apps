@@ -21,6 +21,7 @@ import {
 import Link from "next/link"
 import React, { useRef, useState } from "react"
 
+import { useTaxChoiceQuery } from "@/lib/use-tax-choice"
 import { PaymentProcessSteps } from "@/components/propertytax/payment-process-steps"
 import {
   fetchPublicWards,
@@ -34,6 +35,7 @@ type SearchTab = "ward" | "propertyId" | "owner"
 const PAGE_SIZE = 10
 
 export default function ProfessionalPropertyTaxPage() {
+  const taxQuery = useTaxChoiceQuery()
   const [activeTab, setActiveTab] = useState<SearchTab>("ward")
   const [wardNumber, setWardNumber] = useState("")
   const [propertyNumber, setPropertyNumber] = useState("")
@@ -525,7 +527,11 @@ export default function ProfessionalPropertyTaxPage() {
                 <>
                   <ul className="space-y-4">
                     {items.map((item) => (
-                      <PropertyResultRow key={item.id} item={item} />
+                      <PropertyResultRow
+                        key={item.id}
+                        item={item}
+                        taxQuery={taxQuery}
+                      />
                     ))}
                   </ul>
 
@@ -569,7 +575,13 @@ export default function ProfessionalPropertyTaxPage() {
   )
 }
 
-function PropertyResultRow({ item }: { item: PublicPropertyTaxResultItem }) {
+function PropertyResultRow({
+  item,
+  taxQuery = "",
+}: {
+  item: PublicPropertyTaxResultItem
+  taxQuery?: string
+}) {
   return (
     <li className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-5 sm:p-6 lg:flex-row lg:items-center lg:gap-6">
       <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 text-sm sm:grid-cols-2">
@@ -625,8 +637,8 @@ function PropertyResultRow({ item }: { item: PublicPropertyTaxResultItem }) {
         </span>
       ) : (
         <Link
-          href={`/propertytax/dues/${item.id}`}
-          className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-linear-to-r from-orange-600 to-amber-600 px-5 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(234,88,12,0.28)] transition-all hover:from-orange-700 hover:to-amber-700"
+          href={`/propertytax/dues/${item.id}${taxQuery}`}
+          className="bg-gov-blue-dark hover:bg-gov-blue-medium inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg px-5 py-3 text-sm font-bold text-white transition-colors"
         >
           Tax Dues
         </Link>

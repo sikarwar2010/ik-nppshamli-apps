@@ -260,6 +260,8 @@ model Survey {
   assessmentYear  String?
   oldPropertyNo   String?
   propertyType    String?
+  /// "Sector Number" column of the 40-column export (shamli-v4-40). Exact text.
+  sectorNumber    String?
   latitude        Decimal? @db.Decimal(10, 7)
   longitude       Decimal? @db.Decimal(10, 7)
   sourceRowNumber Int?
@@ -487,10 +489,11 @@ model ReferenceEntry {
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
 
-  taxConfigsAssessmentYear TaxConfig[]   @relation("TaxConfigAssessmentYear")
-  paymentsAssessmentYear   Payment[]     @relation("PaymentAssessmentYear")
-  taxCellsRoad             TaxRateCell[] @relation("CellRoadWidth")
-  taxCellsConstruction     TaxRateCell[] @relation("CellConstruction")
+  taxConfigsAssessmentYear TaxConfig[]         @relation("TaxConfigAssessmentYear")
+  paymentsAssessmentYear   Payment[]           @relation("PaymentAssessmentYear")
+  paymentAllocations       PaymentAllocation[] @relation("PaymentAllocationAssessmentYear")
+  taxCellsRoad             TaxRateCell[]       @relation("CellRoadWidth")
+  taxCellsConstruction     TaxRateCell[]       @relation("CellConstruction")
 
   @@unique([categoryId, code])
   @@index([categoryId, status])
@@ -612,6 +615,7 @@ model Payment {
   transactions PaymentTransaction[]
   callbacks    PaymentCallback[]
   refunds      PaymentRefund[]
+  allocations  PaymentAllocation[]
 
   @@index([status])
   @@index([createdAt])
@@ -620,6 +624,33 @@ model Payment {
   @@index([paymentMode])
   @@index([surveyId, status, assessmentYearId])
   @@map("payment")
+}
+
+/// Separate ledgers per tax head: which part of a payment settles property,
+/// water, drainage or penalty for an assessment year. Payments recorded before
+/// this table existed have no rows and are applied in a fixed head order
+/// (apps/api/src/tax/tax-ledger.ts). Rows are written once with the payment and
+/// count only while the payment is SUCCESS.
+enum TaxHead {
+  PROPERTY_TAX
+  WATER_TAX
+  DRAINAGE_TAX
+  PENALTY
+}
+
+model PaymentAllocation {
+  id               String         @id @default(cuid())
+  paymentId        String
+  payment          Payment        @relation(fields: [paymentId], references: [id])
+  assessmentYearId String
+  assessmentYear   ReferenceEntry @relation("PaymentAllocationAssessmentYear", fields: [assessmentYearId], references: [id])
+  head             TaxHead
+  amount           Decimal        @db.Decimal(14, 2)
+  createdAt        DateTime       @default(now())
+
+  @@unique([paymentId, assessmentYearId, head])
+  @@index([assessmentYearId, head])
+  @@map("payment_allocation")
 }
 
 model PaymentTransaction {

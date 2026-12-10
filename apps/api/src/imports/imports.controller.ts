@@ -24,7 +24,17 @@ export class ImportsController {
 
   @Post("upload")
   @RequirePermission("import:create")
-  @UseInterceptors(FileInterceptor("file"))
+  // Stop oversized uploads while streaming instead of buffering them fully;
+  // assertExcelUpload re-checks the size and the .xlsx signature.
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: {
+        fileSize:
+          Number(process.env.IMPORT_MAX_FILE_SIZE_MB ?? 50) * 1024 * 1024,
+        files: 1,
+      },
+    })
+  )
   async upload(
     @UploadedFile() file: Express.Multer.File,
     @CurrentUser() user: AuthUser,
@@ -84,7 +94,8 @@ export class ExportsController {
   @Post("surveys")
   @RequirePermission("export:create")
   async exportSurveys(
-    @Body() body: { wardId?: string; status?: string; format?: "shamli" | "chhata" },
+    @Body()
+    body: { wardId?: string; status?: string; format?: "shamli" | "chhata" },
     @CurrentUser() user: AuthUser
   ) {
     const data = await this.importsService.exportSurveys(body, user)

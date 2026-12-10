@@ -20,6 +20,11 @@ export function buildHouseTaxAddress(dues: PublicPropertyTaxDues): string {
   return parts.length > 0 ? parts.join(", ") : "—"
 }
 
+/** Amount still to pay this year (per-head ledger; falls back to the demand). */
+export function houseTaxOutstanding(dues: PublicPropertyTaxDues): number {
+  return dues.ledger?.totalOutstanding ?? dues.tax.totalDemand
+}
+
 export function isHouseTaxPayable(dues: PublicPropertyTaxDues): boolean {
-  return !dues.paidForAssessmentYear && dues.tax.totalDemand > 0
+  return !dues.paidForAssessmentYear && houseTaxOutstanding(dues) > 0
 }

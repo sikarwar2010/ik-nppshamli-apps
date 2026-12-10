@@ -8,7 +8,9 @@ import * as React from "react"
 import type { NavItem } from "@/sites/types"
 
 function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)
+  return href === "/"
+    ? pathname === "/"
+    : pathname === href || pathname.startsWith(`${href}/`)
 }
 
 /** Primary navigation: horizontal on desktop, disclosure menu on small screens. */
@@ -39,11 +41,15 @@ export function SiteNav({ items }: { items: NavItem[] }) {
         aria-current={active ? "page" : undefined}
         className={
           mobile
-            ? `flex min-h-12 items-center justify-between rounded-md px-4 text-base font-semibold ${
-                active ? "bg-white/15 text-white" : "text-white/90 hover:bg-white/10"
+            ? `flex min-h-12 items-center justify-between border-l-[3px] px-4 text-base font-semibold ${
+                active
+                  ? "border-gold-fill bg-white/10 text-white"
+                  : "border-transparent text-white/90 hover:bg-white/5"
               }`
-            : `inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold whitespace-nowrap ${
-                active ? "bg-white/15 text-white" : "text-white/90 hover:bg-white/10 hover:text-white"
+            : `inline-flex min-h-12 items-center border-b-[3px] px-3 text-sm font-semibold whitespace-nowrap ${
+                active
+                  ? "border-gold-fill text-white"
+                  : "border-transparent text-white/85 hover:border-white/40 hover:text-white"
               }`
         }
       >
@@ -58,9 +64,9 @@ export function SiteNav({ items }: { items: NavItem[] }) {
   }
 
   return (
-    <nav aria-label="Main" className="bg-gov-blue-dark print:hidden">
+    <nav aria-label="Main" className="bg-brand print:hidden">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 md:px-8">
-        <ul className="hidden flex-wrap items-center gap-1 py-1.5 lg:flex">
+        <ul className="hidden flex-wrap items-center lg:flex">
           {items.map((item) => (
             <li key={item.href}>{link(item, false)}</li>
           ))}
@@ -73,12 +79,27 @@ export function SiteNav({ items }: { items: NavItem[] }) {
           aria-controls="site-mobile-menu"
           onClick={() => setOpen((v) => !v)}
         >
-          {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+          {open ? (
+            <X className="size-5" aria-hidden />
+          ) : (
+            <Menu className="size-5" aria-hidden />
+          )}
           Menu
         </button>
       </div>
       {open ? (
-        <ul id="site-mobile-menu" className="mx-auto max-w-7xl space-y-1 px-4 pb-4 lg:hidden">
+        <ul
+          id="site-mobile-menu"
+          className="mx-auto max-w-7xl space-y-0.5 px-4 pb-4 lg:hidden"
+        >
+          <li>
+            <Link
+              href="/propertytax"
+              className="bg-gold-fill text-brand hover:bg-gold-fill-hover mb-2 flex min-h-12 items-center justify-center rounded-md px-4 font-semibold"
+            >
+              Pay property tax
+            </Link>
+          </li>
           {items.map((item) => (
             <li key={item.href}>{link(item, true)}</li>
           ))}

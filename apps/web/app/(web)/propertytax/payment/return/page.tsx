@@ -24,12 +24,7 @@ function money(n: number): string {
   })
 }
 
-type StatusKind =
-  | "success"
-  | "failed"
-  | "cancelled"
-  | "confirming"
-  | "loading"
+type StatusKind = "success" | "failed" | "cancelled" | "confirming" | "loading"
 
 function resolveStatusKind(
   status: string | undefined,
@@ -178,7 +173,7 @@ function PaymentReturnContent() {
               {kind === "success" && merchTxnId ? (
                 <Link
                   href={`/propertytax/receipt/${encodeURIComponent(merchTxnId)}`}
-                  className="bg-gov-saffron hover:bg-gov-saffron-dark focus-visible:ring-gov-saffron inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold text-white transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                  className="bg-gov-blue-dark hover:bg-gov-blue-medium focus-visible:ring-gov-blue-medium inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold text-white transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                 >
                   <Receipt className="h-4 w-4" aria-hidden />
                   View receipt

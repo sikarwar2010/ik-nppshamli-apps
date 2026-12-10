@@ -1,29 +1,15 @@
+/**
+ * Search-result due status. NO_DUE only when the current assessment year's
+ * demand is fully settled across every tax head (see tax/tax-ledger.ts); a
+ * partial or single-head payment leaves the property DUE.
+ */
 export type PublicPropertyTaxDueStatus = "DUE" | "NO_DUE"
 
-/**
- * NO_DUE when a SUCCESS payment exists for the survey + current assessment year.
- * INITIATED/PENDING/FAILED or a different year remain DUE.
- */
-export function resolveDueStatus(input: {
-  currentAssessmentYearId: string | null | undefined
-  paidAssessmentYearIds: ReadonlySet<string> | ReadonlyArray<string>
+export function dueStatusFromLedger(ledger: {
+  totalDemand: number
+  totalOutstanding: number
 }): PublicPropertyTaxDueStatus {
-  const yearId = input.currentAssessmentYearId?.trim()
-  if (!yearId) return "DUE"
-
-  const paid =
-    input.paidAssessmentYearIds instanceof Set
-      ? input.paidAssessmentYearIds
-      : new Set(input.paidAssessmentYearIds)
-
-  return paid.has(yearId) ? "NO_DUE" : "DUE"
-}
-
-export function isAlreadyPaidForYear(input: {
-  assessmentYearId: string
-  successPaymentCount: number
-}): boolean {
-  return (
-    Boolean(input.assessmentYearId.trim()) && input.successPaymentCount > 0
-  )
+  return ledger.totalDemand > 0 && ledger.totalOutstanding <= 0
+    ? "NO_DUE"
+    : "DUE"
 }

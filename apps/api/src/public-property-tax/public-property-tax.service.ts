@@ -11,7 +11,7 @@ import { PrismaService } from "../prisma/prisma.service"
 import type { CreatePublicPropertyTaxPaymentDto } from "./dto/create-public-payment.dto"
 import type { PublicPropertyTaxSearchQueryDto } from "./dto/public-property-tax.dto"
 import {
-  resolveDueStatus,
+  dueStatusFromLedger,
   type PublicPropertyTaxDueStatus,
 } from "./due-status.util"
 import {
@@ -28,6 +28,43 @@ import {
   CITIZEN_PAYMENT_IN_PROGRESS_WINDOW_MS,
   hasRecentOpenCitizenPayment,
 } from "./payment-in-progress.util"
+import { citizenPlaceholderEmail } from "../payments/placeholder-email"
+import { loadSurveyLedger, planAllocationOrThrow } from "../tax/survey-ledger"
+import { computeTaxLedger, demandHeadsFromTax } from "../tax/tax-ledger"
+
+/** Survey fields the dues calculator needs. */
+const DUES_SURVEY_SELECT = {
+  id: true,
+  surveyId: true,
+  ownerName: true,
+  mobile: true,
+  propertyNo: true,
+  parcelNo: true,
+  houseNo: true,
+  streetName: true,
+  locality: true,
+  colony: true,
+  city: true,
+  pincode: true,
+  propertyUse: true,
+  taxRateZone: true,
+  roadType: true,
+  hasMunicipalWaterSupply: true,
+  plotAreaSqFt: true,
+  plinthAreaSqFt: true,
+  totalBuiltUpAreaSqFt: true,
+  ward: { select: { id: true, number: true, name: true } },
+  floors: {
+    orderBy: { sortOrder: "asc" },
+    select: {
+      floorLabel: true,
+      usageType: true,
+      usageFactor: true,
+      buildingType: true,
+      areaSqFt: true,
+    },
+  },
+} satisfies Prisma.SurveySelect
 
 export type PublicPropertyTaxResultItem = {
   id: string
@@ -78,38 +115,7 @@ export class PublicPropertyTaxService {
         status: "ACTIVE",
         deletedAt: null,
       },
-      select: {
-        id: true,
-        surveyId: true,
-        ownerName: true,
-        mobile: true,
-        propertyNo: true,
-        parcelNo: true,
-        houseNo: true,
-        streetName: true,
-        locality: true,
-        colony: true,
-        city: true,
-        pincode: true,
-        propertyUse: true,
-        taxRateZone: true,
-        roadType: true,
-        hasMunicipalWaterSupply: true,
-        plotAreaSqFt: true,
-        plinthAreaSqFt: true,
-        totalBuiltUpAreaSqFt: true,
-        ward: { select: { id: true, number: true, name: true } },
-        floors: {
-          orderBy: { sortOrder: "asc" },
-          select: {
-            floorLabel: true,
-            usageType: true,
-            usageFactor: true,
-            buildingType: true,
-            areaSqFt: true,
-          },
-        },
-      },
+      select: DUES_SURVEY_SELECT,
     })
 
     if (!survey) {
@@ -146,21 +152,26 @@ export class PublicPropertyTaxService {
       })
     }
 
-    const paidForAssessmentYear = await this.hasSuccessfulPaymentForYear(
-      survey.id,
-      config.assessmentYear.id
-    )
+    const payload = computePublicDuesPayload(survey, config)
+    const { view } = await loadSurveyLedger(this.prisma, {
+      surveyId: survey.id,
+      assessmentYearId: config.assessmentYear.id,
+      tax: payload.tax,
+    })
 
     return {
-      ...computePublicDuesPayload(survey, config),
-      paidForAssessmentYear,
+      ...payload,
+      /** Per-head demand, paid and outstanding for this assessment year. */
+      ledger: view,
+      // Paid only when every head is settled — a partial or single-head payment
+      // leaves the property DUE for the remaining balance.
+      paidForAssessmentYear: dueStatusFromLedger(view) === "NO_DUE",
     }
   }
 
   async createPayment(dto: CreatePublicPropertyTaxPaymentDto) {
     const dues = await this.getDues(dto.surveyId)
-    const amount = Number(dues.tax.totalDemand)
-    if (!Number.isFinite(amount) || amount <= 0) {
+    if (!Number.isFinite(dues.tax.totalDemand) || dues.tax.totalDemand <= 0) {
       throw new BadRequestException({
         code: "DUES_NOT_PAYABLE",
         message:
@@ -207,8 +218,38 @@ export class PublicPropertyTaxService {
       })
     }
 
+    // Outstanding balance only; optionally just the heads the citizen chose.
+    const selected = dto.heads?.length
+      ? Object.fromEntries(
+          dues.ledger.heads
+            .filter((h) => dto.heads!.includes(h.head) && h.outstanding > 0)
+            .map((h) => [h.head, h.outstanding])
+        )
+      : null
+    if (
+      dto.heads?.length &&
+      (!selected || Object.keys(selected).length === 0)
+    ) {
+      throw new ConflictException({
+        code: "NOTHING_DUE",
+        message: "Nothing is outstanding for the selected tax.",
+      })
+    }
+    const plan = planAllocationOrThrow(
+      {
+        assessmentYearId: dues.ledger.assessmentYearId,
+        heads: dues.ledger.heads,
+        demand: dues.ledger.totalDemand,
+        paid: dues.ledger.totalPaid,
+        outstanding: dues.ledger.totalOutstanding,
+      },
+      selected ? { heads: selected } : {}
+    )
+    const amount = plan.amount
+
     const { payment, gateway } = await this.payments.createCitizenOnline({
       amount,
+      allocations: plan.allocations,
       surveyId: survey.id,
       wardId: survey.wardId,
       payerName: survey.ownerName ?? undefined,
@@ -229,7 +270,7 @@ export class PublicPropertyTaxService {
       })()
 
     const custEmail =
-      dto.payerEmail?.trim() || `${dto.payerMobile}@citizen.chhata.in`
+      dto.payerEmail?.trim() || citizenPlaceholderEmail(dto.payerMobile)
     const checkoutEnv = (
       process.env.ATOM_CHECKOUT_ENV?.trim().toLowerCase() === "prod"
         ? "prod"
@@ -350,6 +391,7 @@ export class PublicPropertyTaxService {
             ownerFatherName: true,
           },
         },
+        allocations: { select: { head: true, amount: true } },
       },
     })
     if (!payment?.surveyId) {
@@ -367,6 +409,7 @@ export class PublicPropertyTaxService {
       penalty: number
       totalDemand: number
     } | null = null
+    let outstandingNow: number | null = null
     try {
       const dues = await this.getDues(payment.surveyId)
       assessmentYear = dues.assessmentYear.name
@@ -377,6 +420,7 @@ export class PublicPropertyTaxService {
         penalty: dues.tax.penalty,
         totalDemand: dues.tax.totalDemand,
       }
+      outstandingNow = dues.ledger.totalOutstanding
     } catch {
       // Receipt still valid without live dues recomputation
     }
@@ -392,6 +436,13 @@ export class PublicPropertyTaxService {
       ownerName: payment.survey?.ownerName ?? payment.payerName ?? null,
       ownerFatherName: payment.survey?.ownerFatherName ?? null,
       taxBreakdown,
+      /** What this payment settled, per head (empty for payments made before head-wise ledgers). */
+      allocations: payment.allocations.map((a) => ({
+        head: a.head,
+        amount: Number(a.amount),
+      })),
+      /** Balance still outstanding for the year when the receipt is viewed. */
+      outstandingNow,
       gateway: payment.gateway,
       atomTxnId: payment.atomTxnId,
     }
@@ -447,20 +498,10 @@ export class PublicPropertyTaxService {
     return { items, page, pageSize, total }
   }
 
-  private async hasSuccessfulPaymentForYear(
-    surveyId: string,
-    assessmentYearId: string
-  ): Promise<boolean> {
-    const count = await this.prisma.payment.count({
-      where: {
-        surveyId,
-        assessmentYearId,
-        status: PaymentStatus.SUCCESS,
-      },
-    })
-    return count > 0
-  }
-
+  /**
+   * DUE / NO_DUE per search result from the per-head ledger: NO_DUE only when
+   * the current year's demand is fully settled. A partial payment stays DUE.
+   */
   private async resolveSearchDueStatuses(
     rows: Array<{ id: string; wardId: string }>
   ): Promise<Map<string, PublicPropertyTaxDueStatus>> {
@@ -486,46 +527,81 @@ export class PublicPropertyTaxService {
       },
     })
 
-    const yearByWardId = new Map<string, string>()
+    const configByWardId = new Map<
+      string,
+      NonNullable<ReturnType<typeof pickLatestPublishedConfig>>
+    >()
     for (const wardId of wardIds) {
-      const forWard = published.filter((c) => c.wardId === wardId)
-      const latest = pickLatestPublishedConfig(forWard)
-      if (latest) yearByWardId.set(wardId, latest.assessmentYear.id)
-    }
-
-    const surveyIds = rows.map((r) => r.id)
-    const yearIds = [...new Set(yearByWardId.values())]
-    const successPayments =
-      yearIds.length === 0
-        ? []
-        : await this.prisma.payment.findMany({
-            where: {
-              surveyId: { in: surveyIds },
-              status: PaymentStatus.SUCCESS,
-              assessmentYearId: { in: yearIds },
-            },
-            select: {
-              surveyId: true,
-              assessmentYearId: true,
-            },
-          })
-
-    const paidYearsBySurvey = new Map<string, Set<string>>()
-    for (const payment of successPayments) {
-      if (!payment.surveyId || !payment.assessmentYearId) continue
-      const set = paidYearsBySurvey.get(payment.surveyId) ?? new Set<string>()
-      set.add(payment.assessmentYearId)
-      paidYearsBySurvey.set(payment.surveyId, set)
-    }
-
-    for (const row of rows) {
-      result.set(
-        row.id,
-        resolveDueStatus({
-          currentAssessmentYearId: yearByWardId.get(row.wardId),
-          paidAssessmentYearIds: paidYearsBySurvey.get(row.id) ?? new Set(),
-        })
+      const latest = pickLatestPublishedConfig(
+        published.filter((c) => c.wardId === wardId)
       )
+      if (latest) configByWardId.set(wardId, latest)
+    }
+
+    const surveyIds = rows
+      .filter((r) => configByWardId.has(r.wardId))
+      .map((r) => r.id)
+    const [surveys, payments] =
+      surveyIds.length === 0
+        ? [[], []]
+        : await Promise.all([
+            this.prisma.survey.findMany({
+              where: { id: { in: surveyIds } },
+              select: DUES_SURVEY_SELECT,
+            }),
+            this.prisma.payment.findMany({
+              where: {
+                surveyId: { in: surveyIds },
+                status: {
+                  in: [PaymentStatus.SUCCESS, PaymentStatus.PARTIALLY_REFUNDED],
+                },
+              },
+              select: {
+                id: true,
+                surveyId: true,
+                amount: true,
+                status: true,
+                assessmentYearId: true,
+                createdAt: true,
+                allocations: {
+                  select: { head: true, assessmentYearId: true, amount: true },
+                },
+              },
+            }),
+          ])
+
+    const surveyById = new Map(surveys.map((s) => [s.id, s]))
+    for (const row of rows) {
+      const config = configByWardId.get(row.wardId)
+      const survey = surveyById.get(row.id)
+      if (!config || !survey) {
+        result.set(row.id, "DUE")
+        continue
+      }
+      const { tax } = computePublicDuesPayload(survey, config)
+      const ledger = computeTaxLedger(
+        [
+          {
+            assessmentYearId: config.assessmentYear.id,
+            heads: demandHeadsFromTax(tax),
+          },
+        ],
+        payments
+          .filter((p) => p.surveyId === row.id)
+          .map((p) => ({
+            id: p.id,
+            amount: Number(p.amount),
+            status: p.status,
+            assessmentYearId: p.assessmentYearId,
+            createdAt: p.createdAt,
+            allocations: p.allocations.map((a) => ({
+              head: a.head,
+              assessmentYearId: a.assessmentYearId,
+              amount: Number(a.amount),
+            })),
+          }))
+      )
+      result.set(row.id, dueStatusFromLedger(ledger))
     }
 
     return result

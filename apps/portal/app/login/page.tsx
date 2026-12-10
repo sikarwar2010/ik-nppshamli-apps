@@ -139,7 +139,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-svh overflow-hidden bg-[#F8FAFC]">
+    <div className="relative min-h-svh overflow-hidden bg-background">
       {/* Tricolor accent — subtle official strip */}
       <div aria-hidden className="absolute inset-x-0 top-0 z-20 flex h-1">
         <span className="h-full flex-1 bg-[#FF9933]" />
@@ -151,11 +151,11 @@ export default function LoginPage() {
         {/* Hero panel */}
         <section
           aria-labelledby="login-hero-title"
-          className="relative hidden flex-col justify-between overflow-hidden bg-[#0F172A] px-10 py-14 text-white lg:flex xl:px-14"
+          className="relative hidden flex-col justify-between overflow-hidden bg-[#123D35] px-10 py-14 text-white lg:flex xl:px-14"
         >
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_0%,rgba(3,105,161,0.35),transparent_55%),radial-gradient(ellipse_at_80%_100%,rgba(15,23,42,0.9),transparent_50%)]"
+            className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(12,43,37,0)_0%,rgba(12,43,37,0.6)_100%)]"
           />
           <div
             aria-hidden
@@ -175,17 +175,17 @@ export default function LoginPage() {
                 />
               </div>
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.2em] text-sky-200/90 uppercase">
+                <p className="text-[11px] font-semibold tracking-[0.2em] text-[#D9B77A] uppercase">
                   Government of Uttar Pradesh
                 </p>
-                <p className="font-[family-name:var(--font-deva)] text-sm text-sky-100/90">
+                <p className="font-[family-name:var(--font-deva)] text-sm text-white/85">
                   उत्तर प्रदेश सरकार
                 </p>
               </div>
             </div>
 
             <div className="mt-12 max-w-lg">
-              <p className="font-[family-name:var(--font-deva)] text-sm font-medium tracking-wide text-sky-200/90">
+              <p className="font-[family-name:var(--font-deva)] text-sm font-medium text-[#D9B77A]">
                 {ULB.nameHi} · {ULB.district}
               </p>
               <h1
@@ -207,16 +207,16 @@ export default function LoginPage() {
             {TRUST_ITEMS.map((item) => (
               <li
                 key={item.title}
-                className="flex gap-4 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm transition-colors duration-200 hover:bg-white/[0.08]"
+                className="flex gap-4 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors duration-200 hover:bg-white/[0.08]"
               >
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-sky-600/20 text-sky-200">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[#D9B77A]">
                   <item.icon className="size-5" aria-hidden />
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-white">
                     {item.title}
                     <span className="mx-2 text-white/30">·</span>
-                    <span className="font-[family-name:var(--font-deva)] font-medium text-sky-100/90">
+                    <span className="font-[family-name:var(--font-deva)] font-medium text-white/85">
                       {item.titleHi}
                     </span>
                   </p>
@@ -229,8 +229,8 @@ export default function LoginPage() {
           </ul>
 
           <p className="relative z-10 mt-10 text-xs leading-relaxed text-slate-400">
-            Official municipal operations portal for {ULB.nameEn}.
-            Unauthorized access is prohibited and monitored.
+            Official municipal operations portal for {ULB.nameEn}. Unauthorized
+            access is prohibited and monitored.
           </p>
         </section>
 
@@ -255,7 +255,7 @@ export default function LoginPage() {
                 />
               </div>
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.15em] text-sky-900 uppercase">
+                <p className="text-[11px] font-semibold tracking-[0.15em] text-primary uppercase">
                   {ULB.nameEn}
                 </p>
                 <p className="font-[family-name:var(--font-deva)] text-sm text-slate-600">
@@ -264,9 +264,9 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-xl ring-1 shadow-slate-900/[0.06] ring-slate-900/[0.03] backdrop-blur-sm sm:p-8">
+            <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-xl ring-1 shadow-slate-900/[0.06] ring-slate-900/[0.03] sm:p-8">
               <div className="mb-6 flex items-start gap-3">
-                <div className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-800 ring-1 ring-sky-100">
+                <div className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary ring-1 ring-border">
                   <Building2 className="size-5" aria-hidden />
                 </div>
                 <div>
@@ -320,7 +320,7 @@ export default function LoginPage() {
                     </Label>
                     <Link
                       href="/forgot-password"
-                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#0369A1] transition-colors duration-200 hover:text-sky-950 hover:underline"
+                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-primary transition-colors duration-200 hover:text-primary/80 hover:underline"
                     >
                       <Lock className="size-3" aria-hidden />
                       Forgot password?
@@ -343,8 +343,8 @@ export default function LoginPage() {
                   type="submit"
                   disabled={loading}
                   className={cn(
-                    "h-11 w-full cursor-pointer bg-[#0369A1] text-base font-semibold shadow-sm",
-                    "transition-colors duration-200 hover:bg-sky-800",
+                    "h-11 w-full cursor-pointer bg-primary text-base font-semibold text-primary-foreground shadow-sm",
+                    "transition-colors duration-200 hover:bg-primary/90",
                     "disabled:cursor-not-allowed disabled:opacity-70"
                   )}
                 >

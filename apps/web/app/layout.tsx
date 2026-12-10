@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Geist } from "next/font/google"
+import localFont from "next/font/local"
 
 import QueryProvider from "@/components/providers/query-providers"
 import { site } from "@/lib/site"
@@ -7,7 +7,22 @@ import { cn } from "@/lib/utils"
 
 import "./globals.css"
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
+// Self-hosted (OFL) variable fonts: no third-party font requests from citizens'
+// browsers, and builds do not depend on Google Fonts being reachable.
+const inter = localFont({
+  src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+  weight: "100 900",
+  variable: "--font-sans",
+  display: "swap",
+})
+// Hindi text gets a real Devanagari face (see :lang(hi) in globals.css).
+const notoDeva = localFont({
+  src: "../node_modules/@fontsource-variable/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-wght-normal.woff2",
+  weight: "100 900",
+  variable: "--font-noto-deva",
+  display: "swap",
+  preload: false,
+})
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.origin),
@@ -31,8 +46,13 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={cn("font-sans", geist.variable)}>
-      <body className="flex min-h-screen flex-col bg-white text-slate-800">
+    <html
+      lang="en"
+      data-site={site.id}
+      suppressHydrationWarning
+      className={cn("font-sans", inter.variable, notoDeva.variable)}
+    >
+      <body className="flex min-h-screen flex-col bg-white text-slate-800 antialiased">
         <QueryProvider>{children}</QueryProvider>
       </body>
     </html>

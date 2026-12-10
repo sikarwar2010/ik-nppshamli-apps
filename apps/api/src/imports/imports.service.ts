@@ -47,7 +47,9 @@ import {
 } from "./shamli-excel-export"
 import { ShamliImportService } from "./shamli-import.service"
 import {
-  SHAMLI_PRESET,
+  SHAMLI_PRESET_V4,
+  STRUCTURAL_ISSUE_CODES,
+  isShamliPreset,
   isShamliSurveyHeaderRow,
   type WorkbookIssue,
 } from "./shamli-workbook"
@@ -111,7 +113,13 @@ export class ImportsService {
       headers[col - 1] = cell([headerRow?.getCell(col)?.value], 0)
     }
     if (isShamliSurveyHeaderRow(headers)) {
-      return this.createShamliUpload(workbook, file, objectKey, user, duplicateStrategy)
+      return this.createShamliUpload(
+        workbook,
+        file,
+        objectKey,
+        user,
+        duplicateStrategy
+      )
     }
     const mappingPreset = detectPresetFromHeaders(headers, columnCount)
 
@@ -148,14 +156,16 @@ export class ImportsService {
       file.originalname,
       duplicateStrategy
     )
-    const structural = issues.some((i) => i.code === "HEADER_MISMATCH" || i.code === "SHEET_MISSING" || i.code === "UNEXPECTED_COLUMNS")
+    const structural = issues.some((i) => STRUCTURAL_ISSUE_CODES.has(i.code))
     const job = await this.prisma.importJob.create({
       data: {
         fileName: file.originalname,
         fileSize: file.size,
         objectKey,
         status: structural ? ImportJobStatus.FAILED : ImportJobStatus.READY,
-        mappingPreset: SHAMLI_PRESET,
+        // Detected from the headers; an unrecognised layout is still a Shamli
+        // workbook job (so preview/start route here) and is recorded as v4.
+        mappingPreset: report.preset ?? SHAMLI_PRESET_V4,
         duplicateStrategy,
         createdById: user.id,
         totalRows: report.surveys.total,
@@ -171,7 +181,7 @@ export class ImportsService {
     const job = await this.prisma.importJob.findUnique({ where: { id: jobId } })
     if (!job) throw new NotFoundException("Import job not found")
     if (!job.objectKey) throw new BadRequestException("Import file missing")
-    if (job.mappingPreset !== SHAMLI_PRESET) {
+    if (!isShamliPreset(job.mappingPreset)) {
       throw new BadRequestException({
         code: "PREVIEW_UNSUPPORTED",
         message: "Preview is available for Shamli survey workbooks",
@@ -200,7 +210,12 @@ export class ImportsService {
   }
 
   private async processShamliJob(
-    job: { id: string; fileName: string; duplicateStrategy: DuplicateStrategy; createdById: string | null },
+    job: {
+      id: string
+      fileName: string
+      duplicateStrategy: DuplicateStrategy
+      createdById: string | null
+    },
     workbook: ExcelJS.Workbook
   ) {
     await this.prisma.importError.deleteMany({ where: { importJobId: job.id } })
@@ -208,8 +223,12 @@ export class ImportsService {
     await this.saveIssues(job.id, issues)
 
     const s = report.surveys
-    const succeeded = s.created + s.updated + s.unchanged + s.skipped + s.revived
-    const anyFailure = s.failed > 0 || report.images.failed > 0 || report.issues.byCode.HEADER_MISMATCH
+    const succeeded =
+      s.created + s.updated + s.unchanged + s.skipped + s.revived
+    const structural = Object.keys(report.issues.byCode).some((code) =>
+      STRUCTURAL_ISSUE_CODES.has(code)
+    )
+    const anyFailure = s.failed > 0 || report.images.failed > 0 || structural
     const status = !anyFailure
       ? ImportJobStatus.COMPLETED
       : succeeded > 0
@@ -220,7 +239,7 @@ export class ImportsService {
       where: { id: job.id },
       data: {
         status,
-        mappingPreset: SHAMLI_PRESET,
+        mappingPreset: report.preset ?? SHAMLI_PRESET_V4,
         totalRows: s.total,
         processedRows: s.total,
         successRows: succeeded,
@@ -260,10 +279,15 @@ export class ImportsService {
   async start(jobId: string) {
     const job = await this.prisma.importJob.findUnique({ where: { id: jobId } })
     if (!job) throw new NotFoundException("Import job not found")
-    if (job.status === ImportJobStatus.FAILED && job.mappingPreset === SHAMLI_PRESET && job.processedRows === 0) {
+    if (
+      job.status === ImportJobStatus.FAILED &&
+      isShamliPreset(job.mappingPreset) &&
+      job.processedRows === 0
+    ) {
       throw new BadRequestException({
         code: "IMPORT_INVALID",
-        message: "This workbook failed validation; fix the listed sheet/column errors and upload again",
+        message:
+          "This workbook failed validation; fix the listed sheet/column errors and upload again",
       })
     }
     if (job.status === ImportJobStatus.PROCESSING) {
@@ -295,7 +319,11 @@ export class ImportsService {
       include: {
         errors: {
           take: 200,
-          orderBy: [{ severity: "asc" }, { sheet: "desc" }, { rowNumber: "asc" }],
+          orderBy: [
+            { severity: "asc" },
+            { sheet: "desc" },
+            { rowNumber: "asc" },
+          ],
         },
       },
     })
@@ -389,7 +417,7 @@ export class ImportsService {
     for (let col = 1; col <= columnCount; col++) {
       headers[col - 1] = cell([headerRow.getCell(col).value], 0)
     }
-    if (job.mappingPreset === SHAMLI_PRESET || isShamliSurveyHeaderRow(headers)) {
+    if (isShamliPreset(job.mappingPreset) || isShamliSurveyHeaderRow(headers)) {
       return this.processShamliJob(job, workbook)
     }
     // Always resolve from the file headers (do not trust a stale job preset —
@@ -817,8 +845,14 @@ export class ImportsService {
     const ward = filters.wardId
       ? await this.prisma.ward.findUnique({ where: { id: filters.wardId } })
       : null
-    if (filters.status && !Object.values(SurveyStatus).includes(filters.status as SurveyStatus)) {
-      throw new BadRequestException({ code: "INVALID_STATUS", message: "Invalid survey status" })
+    if (
+      filters.status &&
+      !Object.values(SurveyStatus).includes(filters.status as SurveyStatus)
+    ) {
+      throw new BadRequestException({
+        code: "INVALID_STATUS",
+        message: "Invalid survey status",
+      })
     }
 
     const useShamliLayout =
@@ -826,7 +860,10 @@ export class ImportsService {
       (filters.format !== "chhata" && getUlbCode() === SHAMLI_ULB_CODE)
     if (useShamliLayout) {
       return this.exportShamliSurveys(
-        { wardId: filters.wardId, status: filters.status as SurveyStatus | undefined },
+        {
+          wardId: filters.wardId,
+          status: filters.status as SurveyStatus | undefined,
+        },
         ward?.number,
         user
       )

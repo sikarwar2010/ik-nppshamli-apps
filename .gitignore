@@ -70,3 +70,16 @@ tmp/
 uploads/
 
 .vscode/*
+
+# Survey exports contain personal data (owner, mobile, address, coordinates,
+# photo URLs). Never commit them: tests use fixtures/survey/synthetic/, made by
+# apps/api/scripts/sanitize-survey-workbooks.mjs. Real files stay local only.
+fixtures/survey/*.xlsx
+fixtures/survey/*.xls
+fixtures/survey/*.zip
+fixtures/survey/shamli-v4-40/
+fixtures/survey/**/*.zip
+survey-data-*.zip
+*-wards.zip
+!fixtures/survey/synthetic/
+!fixtures/survey/synthetic/**

@@ -15,6 +15,7 @@ import type {
   RequeryInput,
   RequeryResult,
 } from "./payment-provider"
+import { citizenPlaceholderEmail } from "../placeholder-email"
 
 type JsonObject = Record<string, unknown>
 
@@ -233,9 +234,7 @@ export class AtomNdpsProvider implements PaymentGatewayProvider {
   async createPayment(input: CreatePaymentInput): Promise<CreatePaymentResult> {
     const email =
       input.customerEmail?.trim() ||
-      (input.customerMobile
-        ? `${input.customerMobile}@citizen.chhata.in`
-        : "citizen@nagar-panchayat-chhata.in")
+      citizenPlaceholderEmail(input.customerMobile)
     const mobile = input.customerMobile?.trim() || ""
 
     const payInstrument = {

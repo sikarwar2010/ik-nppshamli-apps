@@ -15,13 +15,13 @@ import { computeDataQuality } from "../surveys/floors.util"
 import { getUlbCode } from "../surveys/survey-id.util"
 import {
   IMAGE_SHEET,
-  SHAMLI_PRESET,
   SURVEY_SHEET,
   buildPropertyImageKey,
   guessImageMime,
   parseShamliWorkbook,
   type ParsedImageRow,
   type ParsedSurveyRow,
+  type ShamliPreset,
   type ShamliSurveyData,
   type ShamliWorkbookParse,
   type WorkbookIssue,
@@ -37,6 +37,7 @@ export const COMPARED_FIELDS = [
   "ownerName",
   "ownerFatherName",
   "mobile",
+  "sectorNumber",
   "isSlum",
   "parcelNo",
   "propertyNo",
@@ -73,15 +74,14 @@ export type ComparedField = (typeof COMPARED_FIELDS)[number]
 export type FieldChange = { field: string; from: unknown; to: unknown }
 
 type RowOutcome =
-  | "created"
-  | "updated"
-  | "unchanged"
-  | "skipped"
-  | "revived"
-  | "failed"
+  "created" | "updated" | "unchanged" | "skipped" | "revived" | "failed"
 
 export type ShamliImportReport = {
-  preset: typeof SHAMLI_PRESET
+  /** Detected layout; null when the headers fit no supported preset. */
+  preset: ShamliPreset | null
+  /** Plain-language description of the detected format (or why it failed). */
+  formatSummary: string
+  headerMapping: ShamliWorkbookParse["headerMapping"]
   fileName: string
   mode: "preview" | "import"
   duplicateStrategy: DuplicateStrategy
@@ -89,7 +89,12 @@ export type ShamliImportReport = {
   sheets: Record<string, { rows: number }>
   surveys: Record<RowOutcome | "total" | "warningRows", number>
   images: Record<
-    "total" | "created" | "updated" | "unchanged" | "failed" | "pendingMigration",
+    | "total"
+    | "created"
+    | "updated"
+    | "unchanged"
+    | "failed"
+    | "pendingMigration",
     number
   >
   issues: { errors: number; warnings: number; byCode: Record<string, number> }
@@ -136,6 +141,9 @@ export function diffSurvey(
   for (const field of COMPARED_FIELDS) {
     const from = existing[field]
     const to = data[field]
+    // Column absent from this workbook layout (e.g. Sector Number in v3): never
+    // compared and never written, so older files cannot erase the value.
+    if (to === undefined) continue
     // Numeric-looking text columns (Mobile, Pincode…) must compare as text so
     // "0000000000" never equals "0".
     const textual = typeof from === "string" && typeof to === "string"
@@ -156,11 +164,18 @@ export function diffSurvey(
 function surveyWriteData(
   row: ParsedSurveyRow,
   data: ShamliSurveyData,
-  ctx: { wardId: string; jobId: string | null; fileName: string },
+  ctx: {
+    wardId: string
+    jobId: string | null
+    fileName: string
+    preset: ShamliPreset
+  },
   previousExtras: Prisma.JsonValue | null
 ): Prisma.SurveyUncheckedUpdateInput & Prisma.SurveyUncheckedCreateInput {
   const extras =
-    previousExtras && typeof previousExtras === "object" && !Array.isArray(previousExtras)
+    previousExtras &&
+    typeof previousExtras === "object" &&
+    !Array.isArray(previousExtras)
       ? (previousExtras as Prisma.JsonObject)
       : {}
   return {
@@ -172,14 +187,17 @@ function surveyWriteData(
       mobile: data.mobile,
       propertyNo: data.propertyNo,
       parcelNo: data.parcelNo,
-      plotAreaSqFt: data.plotAreaSqFt != null ? Number(data.plotAreaSqFt) : null,
+      plotAreaSqFt:
+        data.plotAreaSqFt != null ? Number(data.plotAreaSqFt) : null,
       totalBuiltUpAreaSqFt:
-        data.totalBuiltUpAreaSqFt != null ? Number(data.totalBuiltUpAreaSqFt) : null,
+        data.totalBuiltUpAreaSqFt != null
+          ? Number(data.totalBuiltUpAreaSqFt)
+          : null,
     }),
     sourceExtras: {
       ...extras,
       source: {
-        preset: SHAMLI_PRESET,
+        preset: ctx.preset,
         file: ctx.fileName,
         sheet: SURVEY_SHEET,
         rowNumber: row.rowNumber,
@@ -210,7 +228,9 @@ function emptyReport(
   duplicateStrategy: DuplicateStrategy
 ): ShamliImportReport {
   return {
-    preset: SHAMLI_PRESET,
+    preset: parse.preset,
+    formatSummary: parse.formatSummary,
+    headerMapping: parse.headerMapping,
     fileName,
     mode,
     duplicateStrategy,
@@ -246,7 +266,8 @@ function tallyIssues(report: ShamliImportReport, issues: WorkbookIssue[]) {
   for (const issue of issues) {
     if (issue.severity === "error") report.issues.errors++
     else report.issues.warnings++
-    report.issues.byCode[issue.code] = (report.issues.byCode[issue.code] ?? 0) + 1
+    report.issues.byCode[issue.code] =
+      (report.issues.byCode[issue.code] ?? 0) + 1
   }
 }
 
@@ -316,13 +337,20 @@ export class ShamliImportService {
     }
   ): Promise<ShamliRunResult> {
     const parse = this.parse(workbook)
-    const report = emptyReport(parse, ctx.fileName, ctx.mode, ctx.duplicateStrategy)
+    const report = emptyReport(
+      parse,
+      ctx.fileName,
+      ctx.mode,
+      ctx.duplicateStrategy
+    )
     const issues: WorkbookIssue[] = [...parse.structuralErrors]
     if (parse.structuralErrors.length > 0) {
       tallyIssues(report, issues)
       return { report, issues }
     }
     const write = ctx.mode === "import"
+    // Non-null: structural errors (incl. an unknown layout) returned above.
+    const preset = parse.preset!
 
     const wards = await this.prisma.ward.findMany()
     const wardByNumber = new Map(wards.map((w) => [w.number, w]))
@@ -336,24 +364,32 @@ export class ShamliImportService {
     const existingById = new Map(existingRows.map((s) => [s.surveyId, s]))
 
     if (write && ctx.jobId) {
-      report.snapshotKey = await this.writeArtifact(ctx.jobId, "pre-import-snapshot.json", {
-        jobId: ctx.jobId,
-        takenAt: new Date().toISOString(),
-        note: "Rows that existed before this import, for rollback (scripts/rollback-shamli-import.ts).",
-        surveys: existingRows,
-      })
+      report.snapshotKey = await this.writeArtifact(
+        ctx.jobId,
+        "pre-import-snapshot.json",
+        {
+          jobId: ctx.jobId,
+          takenAt: new Date().toISOString(),
+          note: "Rows that existed before this import, for rollback (scripts/rollback-shamli-import.ts).",
+          surveys: existingRows,
+        }
+      )
     }
 
     const createdSurveyIds: string[] = []
     const updatedSurveyIds: string[] = []
     const createdAttachmentIds: string[] = []
     /** Property Id → DB survey id for rows importable in this run. */
-    const surveyDbIds = new Map<string, { id: string; wardNumber: number } | null>()
+    const surveyDbIds = new Map<
+      string,
+      { id: string; wardNumber: number } | null
+    >()
 
     for (const row of parse.surveys) {
       const rowIssues = [...row.issues]
       const outcome = await this.importSurveyRow(row, rowIssues, {
         ...ctx,
+        preset,
         write,
         wardByNumber,
         existingById,
@@ -363,7 +399,8 @@ export class ShamliImportService {
         updatedSurveyIds,
       })
       report.surveys[outcome]++
-      if (rowIssues.some((i) => i.severity === "warning")) report.surveys.warningRows++
+      if (rowIssues.some((i) => i.severity === "warning"))
+        report.surveys.warningRows++
       issues.push(...rowIssues)
     }
 
@@ -383,13 +420,17 @@ export class ShamliImportService {
     tallyIssues(report, issues)
 
     if (write && ctx.jobId) {
-      report.resultKey = await this.writeArtifact(ctx.jobId, "import-result.json", {
-        jobId: ctx.jobId,
-        finishedAt: new Date().toISOString(),
-        createdSurveyIds,
-        updatedSurveyIds,
-        createdAttachmentIds,
-      })
+      report.resultKey = await this.writeArtifact(
+        ctx.jobId,
+        "import-result.json",
+        {
+          jobId: ctx.jobId,
+          finishedAt: new Date().toISOString(),
+          createdSurveyIds,
+          updatedSurveyIds,
+          createdAttachmentIds,
+        }
+      )
     }
     return { report, issues }
   }
@@ -399,6 +440,7 @@ export class ShamliImportService {
     rowIssues: WorkbookIssue[],
     ctx: {
       write: boolean
+      preset: ShamliPreset
       fileName: string
       duplicateStrategy: DuplicateStrategy
       jobId: string | null
@@ -411,7 +453,11 @@ export class ShamliImportService {
       updatedSurveyIds: string[]
     }
   ): Promise<RowOutcome> {
-    const fail = (code: string, message: string, field?: string): RowOutcome => {
+    const fail = (
+      code: string,
+      message: string,
+      field?: string
+    ): RowOutcome => {
       rowIssues.push({
         sheet: SURVEY_SHEET,
         rowNumber: row.rowNumber,
@@ -426,19 +472,38 @@ export class ShamliImportService {
 
     const data = row.data
     if (!data) return "failed"
-    const ward = row.wardNumber != null ? ctx.wardByNumber.get(row.wardNumber) : undefined
+    const ward =
+      row.wardNumber != null ? ctx.wardByNumber.get(row.wardNumber) : undefined
     if (!ward) {
-      return fail("WARD_NOT_FOUND", `Ward ${row.wardNumber} ("${row.wardLabel}") does not exist in the portal`, "Ward Name")
+      return fail(
+        "WARD_NOT_FOUND",
+        `Ward ${row.wardNumber} ("${row.wardLabel}") does not exist in the portal`,
+        "Ward Name"
+      )
     }
 
     const existing = ctx.existingById.get(data.surveyId)
     if (existing && existing.wardId !== ward.id) {
       const message = `Property Id ${data.surveyId} already belongs to another ward; not overwritten`
-      ctx.report.conflicts.push({ rowNumber: row.rowNumber, propertyId: data.surveyId, message })
+      ctx.report.conflicts.push({
+        rowNumber: row.rowNumber,
+        propertyId: data.surveyId,
+        message,
+      })
       return fail("CROSS_WARD_CONFLICT", message, "Property Id")
     }
 
-    const write = surveyWriteData(row, data, { wardId: ward.id, jobId: ctx.jobId, fileName: ctx.fileName }, existing?.sourceExtras ?? null)
+    const write = surveyWriteData(
+      row,
+      data,
+      {
+        wardId: ward.id,
+        jobId: ctx.jobId,
+        fileName: ctx.fileName,
+        preset: ctx.preset,
+      },
+      existing?.sourceExtras ?? null
+    )
 
     try {
       if (!existing) {
@@ -451,24 +516,40 @@ export class ShamliImportService {
               floors: { create: floorCreates(row) },
             },
           })
-          ctx.surveyDbIds.set(data.surveyId, { id: created.id, wardNumber: ward.number })
+          ctx.surveyDbIds.set(data.surveyId, {
+            id: created.id,
+            wardNumber: ward.number,
+          })
           ctx.createdSurveyIds.push(created.id)
           await this.audit.log({
             action: "SURVEY_CREATED",
             entity: "Survey",
             entityId: created.id,
             actorId: ctx.actorId ?? undefined,
-            newValue: { surveyId: data.surveyId, source: "import", importJobId: ctx.jobId, row: row.rowNumber },
+            newValue: {
+              surveyId: data.surveyId,
+              source: "import",
+              importJobId: ctx.jobId,
+              row: row.rowNumber,
+            },
           })
         }
         return "created"
       }
 
-      ctx.surveyDbIds.set(data.surveyId, { id: existing.id, wardNumber: ward.number })
-      const isDeleted = existing.deletedAt != null || existing.status === "DELETED"
+      ctx.surveyDbIds.set(data.surveyId, {
+        id: existing.id,
+        wardNumber: ward.number,
+      })
+      const isDeleted =
+        existing.deletedAt != null || existing.status === "DELETED"
       if (ctx.duplicateStrategy === "SKIP" && !isDeleted) return "skipped"
       if (ctx.duplicateStrategy === "CREATE") {
-        return fail("DUPLICATE_PROPERTY_ID", `Property Id ${data.surveyId} already exists (strategy CREATE never overwrites)`, "Property Id")
+        return fail(
+          "DUPLICATE_PROPERTY_ID",
+          `Property Id ${data.surveyId} already exists (strategy CREATE never overwrites)`,
+          "Property Id"
+        )
       }
 
       const changes = diffSurvey(existing, data, ward.id)
@@ -477,7 +558,11 @@ export class ShamliImportService {
           // Only provenance moved (row re-ordered); record it without an audit diff.
           await this.prisma.survey.update({
             where: { id: existing.id },
-            data: { sourceRowNumber: row.rowNumber, sourceExtras: write.sourceExtras, importJobId: ctx.jobId },
+            data: {
+              sourceRowNumber: row.rowNumber,
+              sourceExtras: write.sourceExtras,
+              importJobId: ctx.jobId,
+            },
           })
         }
         return "unchanged"
@@ -487,7 +572,9 @@ export class ShamliImportService {
         const floorsChanged = changes.some((c) => c.field === "floorsRaw")
         await this.prisma.$transaction(async (tx) => {
           if (floorsChanged) {
-            await tx.surveyFloor.deleteMany({ where: { surveyId: existing.id } })
+            await tx.surveyFloor.deleteMany({
+              where: { surveyId: existing.id },
+            })
           }
           await tx.survey.update({
             where: { id: existing.id },
@@ -495,7 +582,9 @@ export class ShamliImportService {
               ...write,
               deletedAt: null,
               updatedById: ctx.actorId,
-              ...(floorsChanged ? { floors: { create: floorCreates(row) } } : {}),
+              ...(floorsChanged
+                ? { floors: { create: floorCreates(row) } }
+                : {}),
             },
           })
         })
@@ -550,7 +639,11 @@ export class ShamliImportService {
       return
     }
     if (!ctx.surveyDbIds.has(row.propertyId)) {
-      return fail("IMAGE_SURVEY_NOT_IMPORTED", `Survey ${row.propertyId} was not imported (see its Survey Data row), so this image cannot be linked`, "Property ID")
+      return fail(
+        "IMAGE_SURVEY_NOT_IMPORTED",
+        `Survey ${row.propertyId} was not imported (see its Survey Data row), so this image cannot be linked`,
+        "Property ID"
+      )
     }
     const target = ctx.surveyDbIds.get(row.propertyId)
     const existing = ctx.existingById
@@ -588,13 +681,18 @@ export class ShamliImportService {
       return
     }
     if (!target) {
-      return fail("IMAGE_SURVEY_NOT_IMPORTED", `Survey ${row.propertyId} has no database id`)
+      return fail(
+        "IMAGE_SURVEY_NOT_IMPORTED",
+        `Survey ${row.propertyId} has no database id`
+      )
     }
     images.created++
     images.pendingMigration++
     try {
       const created = await this.prisma.surveyAttachment.upsert({
-        where: { surveyId_sourceUrl: { surveyId: target.id, sourceUrl: row.sourceUrl } },
+        where: {
+          surveyId_sourceUrl: { surveyId: target.id, sourceUrl: row.sourceUrl },
+        },
         update: { ...meta, importJobId: ctx.jobId },
         create: {
           ...meta,

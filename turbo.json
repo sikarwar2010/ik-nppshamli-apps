@@ -18,6 +18,8 @@
     "SEED_ADMIN_NAME",
     "SEED_ADMIN_PASSWORD",
     "DATABASE_URL",
+    "IMPORT_IT_DATABASE_URL",
+    "SHAMLI_V4_FIXTURE_DIR",
     "REDIS_URL",
     "API_INTERNAL_URL",
     "API_BUILD_ID",
@@ -28,6 +30,8 @@
     "NEXT_PUBLIC_CITIZEN_WEB_URL",
     "STORAGE_DIR",
     "PAYMENT_PROVIDER",
+    "PAYMENT_PLACEHOLDER_EMAIL_DOMAIN",
+    "RECON_PASSWORD",
     "REQUEST_BODY_LIMIT",
     "OBSERVE_APP_KEY",
     "OBSERVE_APP_SECRET",
@@ -79,38 +83,21 @@
   ],
   "tasks": {
     "build": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        ".env*"
-      ],
-      "outputs": [
-        ".next/**",
-        "!.next/cache/**",
-        "dist/**"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "lint": {
-      "dependsOn": [
-        "^lint"
-      ]
+      "dependsOn": ["^lint"]
     },
     "format": {
-      "dependsOn": [
-        "^format"
-      ]
+      "dependsOn": ["^format"]
     },
     "typecheck": {
-      "dependsOn": [
-        "^build"
-      ]
+      "dependsOn": ["^build"]
     },
     "dev": {
-      "dependsOn": [
-        "^build"
-      ],
+      "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
     },
@@ -126,9 +113,7 @@
       "cache": false
     },
     "e2e": {
-      "dependsOn": [
-        "^build"
-      ],
+      "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
     }

@@ -5,6 +5,7 @@ import { ArrowLeft, Loader2, Printer } from "lucide-react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 
+import { useTaxChoiceQuery } from "@/lib/use-tax-choice"
 import { PaymentProcessSteps } from "@/components/propertytax/payment-process-steps"
 import { PropertySummaryCard } from "@/components/propertytax/property-summary-card"
 import { TaxFloorTable } from "@/components/propertytax/tax-floor-table"
@@ -44,7 +45,8 @@ export default function PropertyTaxDuesPage() {
 
   const dues = duesQuery.data
   const payable = dues ? isHouseTaxPayable(dues) : false
-  const payHref = id ? `/propertytax/pay/${id}` : "/propertytax"
+  const taxQuery = useTaxChoiceQuery()
+  const payHref = id ? `/propertytax/pay/${id}${taxQuery}` : "/propertytax"
 
   function handlePrintStatement() {
     window.print()
@@ -90,7 +92,7 @@ export default function PropertyTaxDuesPage() {
             {payable ? (
               <Link
                 href={payHref}
-                className="bg-gov-saffron hover:bg-gov-saffron-dark focus-visible:ring-gov-saffron inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                className="bg-gov-blue-dark hover:bg-gov-blue-medium focus-visible:ring-gov-blue-medium inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
               >
                 Pay Online
               </Link>
@@ -124,8 +126,8 @@ export default function PropertyTaxDuesPage() {
 
         {dues ? (
           <>
-            <div className="grid gap-6 print:block lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
-              <div className="order-2 space-y-6 print:order-none lg:order-1">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem] print:block">
+              <div className="order-2 space-y-6 lg:order-1 print:order-none">
                 <PropertySummaryCard dues={dues} />
                 <TaxFloorTable dues={dues} />
 
@@ -138,13 +140,13 @@ export default function PropertyTaxDuesPage() {
                     proceeding to payment.
                   </p>
                   <p className="mt-1 text-slate-600">
-                    By continuing, you will enter payer details and be redirected
-                    to the municipal payment gateway.
+                    By continuing, you will enter payer details and be
+                    redirected to the municipal payment gateway.
                   </p>
                 </div>
               </div>
 
-              <aside className="order-1 space-y-4 print:mt-6 print:block lg:order-2 lg:sticky lg:top-24 lg:self-start print:static">
+              <aside className="order-1 space-y-4 lg:sticky lg:top-24 lg:order-2 lg:self-start print:static print:mt-6 print:block">
                 <TaxSummaryCard dues={dues} payHref={payHref} />
                 <div className="no-print flex flex-wrap gap-2">
                   <button
@@ -163,10 +165,12 @@ export default function PropertyTaxDuesPage() {
               <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-sm lg:hidden">
                 <Link
                   href={payHref}
-                  className="bg-gov-saffron hover:bg-gov-saffron-dark focus-visible:ring-gov-saffron inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl px-6 py-3 text-sm font-bold text-white transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                  className="bg-gov-blue-dark hover:bg-gov-blue-medium focus-visible:ring-gov-blue-medium inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl px-6 py-3 text-sm font-bold text-white transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                 >
                   Pay Online · ₹
-                  {dues.tax.totalDemand.toLocaleString("en-IN", {
+                  {(
+                    dues.ledger?.totalOutstanding ?? dues.tax.totalDemand
+                  ).toLocaleString("en-IN", {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}

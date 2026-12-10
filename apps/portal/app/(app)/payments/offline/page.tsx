@@ -1,7 +1,11 @@
 "use client"
 
 import { useMutation, useQuery } from "@tanstack/react-query"
-import type { StaffPaymentReceipt } from "@workspace/types"
+import type {
+  PublicPropertyTaxDues,
+  StaffPaymentReceipt,
+  TaxHead,
+} from "@workspace/types"
 import { Loader2, Printer, Search } from "lucide-react"
 import * as React from "react"
 import { useForm } from "react-hook-form"
@@ -40,6 +44,24 @@ const MODES_NEEDING_REF = new Set(["CHEQUE", "DD", "UPI_MANUAL"])
 
 const paymentModeItems = buildStringSelectItems(PAYMENT_MODES)
 
+/** Which ledger the amount settles. "ALL" → heads in order (property, water, drainage, penalty). */
+const HEAD_CHOICES = [
+  { value: "ALL", label: "All outstanding taxes" },
+  { value: "PROPERTY_TAX", label: "Property tax only" },
+  { value: "WATER_TAX", label: "Water tax only" },
+  { value: "DRAINAGE_TAX", label: "Drainage tax only" },
+  { value: "PENALTY", label: "Penalty only" },
+] as const
+type HeadChoice = (typeof HEAD_CHOICES)[number]["value"]
+const HEAD_LABEL: Record<TaxHead, string> = {
+  PROPERTY_TAX: "Property tax",
+  WATER_TAX: "Water tax",
+  DRAINAGE_TAX: "Drainage tax",
+  PENALTY: "Penalty",
+}
+const inr = (n: number) =>
+  `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
 type Ward = { id: string; name: string; number: number }
 
 type SurveyRow = {
@@ -77,6 +99,7 @@ type SurveyListMeta = {
 
 type FormValues = {
   amount: string
+  head: HeadChoice
   paymentMode: (typeof PAYMENT_MODES)[number]
   payerName: string
   payerMobile: string
@@ -126,6 +149,7 @@ export default function OfflinePaymentPage() {
   const form = useForm<FormValues>({
     defaultValues: {
       paymentMode: "CASH",
+      head: "ALL",
       amount: "",
       payerName: "",
       payerMobile: "",
@@ -183,6 +207,20 @@ export default function OfflinePaymentPage() {
 
   const survey = surveyDetailQuery.data
 
+  // Current balance per tax head (same ledger the citizen website shows).
+  const duesQuery = useQuery({
+    queryKey: ["offline-dues", selectedId],
+    enabled: Boolean(selectedId),
+    retry: false,
+    queryFn: async () =>
+      (
+        await api.get<PublicPropertyTaxDues>(
+          `/api/v1/public/property-tax/dues/${selectedId}`
+        )
+      ).data,
+  })
+  const ledger = duesQuery.data?.ledger
+
   React.useEffect(() => {
     if (!survey) return
     form.setValue("payerName", survey.ownerName ?? "")
@@ -207,6 +245,12 @@ export default function OfflinePaymentPage() {
         "/api/v1/payments/offline",
         {
           amount: Number(values.amount),
+          // Single-head collection settles only that ledger; the API rejects
+          // more than that head's outstanding balance.
+          heads:
+            values.head === "ALL"
+              ? undefined
+              : { [values.head]: Number(values.amount) },
           paymentMode: values.paymentMode,
           surveyId: survey.id,
           wardId: survey.wardId || survey.ward?.id,
@@ -223,6 +267,7 @@ export default function OfflinePaymentPage() {
     onSuccess: async (receipt) => {
       setLastReceipt(receipt)
       toast.success("Payment received")
+      void duesQuery.refetch()
       form.setValue("amount", "")
       form.setValue("receiptNumber", "")
       form.setValue("chequeDdReference", "")
@@ -503,6 +548,119 @@ export default function OfflinePaymentPage() {
               className="space-y-3"
               onSubmit={form.handleSubmit((v) => mutation.mutate(v))}
             >
+              {survey ? (
+                <div
+                  className="rounded-lg border bg-muted/30 p-3"
+                  aria-live="polite"
+                >
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">
+                    Outstanding{" "}
+                    {duesQuery.data
+                      ? `· ${duesQuery.data.assessmentYear.name}`
+                      : ""}
+                  </p>
+                  {duesQuery.isLoading ? (
+                    <p className="text-sm text-muted-foreground">
+                      Loading balance…
+                    </p>
+                  ) : ledger ? (
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-left text-xs text-muted-foreground">
+                          <th scope="col" className="font-medium">
+                            Tax
+                          </th>
+                          <th scope="col" className="text-right font-medium">
+                            Demand
+                          </th>
+                          <th scope="col" className="text-right font-medium">
+                            Paid
+                          </th>
+                          <th scope="col" className="text-right font-medium">
+                            Outstanding
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {ledger.heads
+                          .filter((h) => h.demand > 0)
+                          .map((h) => (
+                            <tr key={h.head} className="border-t">
+                              <th
+                                scope="row"
+                                className="py-1 text-left font-normal"
+                              >
+                                {HEAD_LABEL[h.head]}
+                              </th>
+                              <td className="py-1 text-right tabular-nums">
+                                {inr(h.demand)}
+                              </td>
+                              <td className="py-1 text-right tabular-nums">
+                                {inr(h.paid)}
+                              </td>
+                              <td className="py-1 text-right font-semibold tabular-nums">
+                                {inr(h.outstanding)}
+                              </td>
+                            </tr>
+                          ))}
+                        <tr className="border-t font-semibold">
+                          <th scope="row" className="py-1 text-left">
+                            Total
+                          </th>
+                          <td className="py-1 text-right tabular-nums">
+                            {inr(ledger.totalDemand)}
+                          </td>
+                          <td className="py-1 text-right tabular-nums">
+                            {inr(ledger.totalPaid)}
+                          </td>
+                          <td className="py-1 text-right tabular-nums">
+                            {inr(ledger.totalOutstanding)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      No published tax rates for this ward — the amount is
+                      recorded without a tax split.
+                    </p>
+                  )}
+                </div>
+              ) : null}
+
+              <div className="space-y-1.5">
+                <Label htmlFor="offline-head">Collect towards</Label>
+                <Select
+                  value={form.watch("head")}
+                  items={HEAD_CHOICES.map((c) => ({
+                    value: c.value,
+                    label: c.label,
+                  }))}
+                  onValueChange={(v) => {
+                    const head = (v as HeadChoice) ?? "ALL"
+                    form.setValue("head", head)
+                    const due =
+                      head === "ALL"
+                        ? ledger?.totalOutstanding
+                        : ledger?.heads.find((h) => h.head === head)
+                            ?.outstanding
+                    if (due != null && due > 0)
+                      form.setValue("amount", String(due))
+                  }}
+                >
+                  <SelectTrigger id="offline-head" className="cursor-pointer">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {HEAD_CHOICES.map((c) => (
+                      <SelectItem key={c.value} value={c.value} label={c.label}>
+                        {c.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Amount (₹)</Label>

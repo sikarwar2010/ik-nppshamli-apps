@@ -1,18 +1,11 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Post,
-  Query,
-  Res,
-} from "@nestjs/common"
+import { Body, Controller, Get, Param, Post, Query, Res } from "@nestjs/common"
 import { PaymentMode, PaymentStatus } from "@prisma/client"
 import { Type } from "class-transformer"
 import {
   IsEnum,
   IsNotEmpty,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Min,
@@ -57,9 +50,18 @@ class CreateOnlineDto {
 
 class CreateOfflineDto {
   @Type(() => Number)
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(1)
   amount!: number
+
+  /**
+   * Optional split by tax head, e.g. { "PROPERTY_TAX": 2400 } to collect only
+   * property tax. Must add up to `amount`; each head ≤ its outstanding balance.
+   * Omitted → the amount settles heads in order (property, water, drainage, penalty).
+   */
+  @IsOptional()
+  @IsObject()
+  heads?: Record<string, number>
 
   @IsEnum(PaymentMode)
   paymentMode!: PaymentMode
@@ -215,10 +217,7 @@ export class PaymentsController {
 
   @Get(":id/receipt")
   @RequirePermission("payment:read")
-  async staffReceipt(
-    @Param("id") id: string,
-    @CurrentUser() user: AuthUser
-  ) {
+  async staffReceipt(@Param("id") id: string, @CurrentUser() user: AuthUser) {
     const data = await this.paymentsService.getStaffReceipt(id, user)
     return { success: true, data }
   }

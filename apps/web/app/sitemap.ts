@@ -4,7 +4,20 @@ import variant from "@site/variant"
 
 import { site } from "@/lib/site"
 
-const SHARED = ["/", "/about", "/services", "/e-services", "/propertytax", "/notices", "/documents", "/rti", "/public-grievance", "/contact"]
+const SHARED = [
+  "/",
+  "/about",
+  "/services",
+  "/e-services",
+  "/propertytax",
+  "/notices",
+  "/documents",
+  "/rti",
+  "/public-grievance",
+  "/contact",
+  "/accessibility",
+  "/site-map",
+]
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [...SHARED, ...variant.extraPaths]

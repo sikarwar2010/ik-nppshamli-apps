@@ -8,7 +8,7 @@ import { cn } from "@workspace/ui/lib/utils"
 
 function isExcelFile(file: File) {
   const name = file.name.toLowerCase()
-  return name.endsWith(".xlsx") || name.endsWith(".xls")
+  return name.endsWith(".xlsx")
 }
 
 function formatBytes(n: number) {
@@ -37,7 +37,9 @@ export function ImportDropzone({
       return
     }
     if (!isExcelFile(next)) {
-      setError("Only .xlsx and .xls files are accepted.")
+      setError(
+        "Only .xlsx workbooks are accepted (Excel 2007 or later). Re-save .xls files as .xlsx."
+      )
       return
     }
     setError(null)
@@ -50,7 +52,7 @@ export function ImportDropzone({
         ref={inputRef}
         id="import-file"
         type="file"
-        accept=".xlsx,.xls,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         className="sr-only"
         disabled={disabled}
         onChange={(e) => accept(e.target.files?.[0] ?? null)}
@@ -85,7 +87,10 @@ export function ImportDropzone({
           <p className="text-sm font-medium">
             Drop Excel file here or click to browse
           </p>
-          <p className="text-xs text-muted-foreground">.xlsx or .xls</p>
+          <p className="text-xs text-muted-foreground">
+            .xlsx survey workbook · 39-column (shamli-v3-39) or 40-column with
+            Sector Number (shamli-v4-40) · detected automatically
+          </p>
         </div>
       </label>
       {file ? (

@@ -23,9 +23,20 @@ export type ImportErrorRow = {
   sheet?: string | null
 }
 
+export type HeaderMatch = {
+  column: number
+  found: string
+  mappedTo: string | null
+  via: "exact" | "normalized" | "alias" | null
+}
+
 /** Shamli workbook validation / import report (ImportJob.report). */
 export type ShamliImportReport = {
-  preset: string
+  /** shamli-v3-39 | shamli-v4-40; null when the headers fit no layout. */
+  preset: string | null
+  /** Plain-language format detection result (reports created before Dec 2026 lack it). */
+  formatSummary?: string
+  headerMapping?: { survey: HeaderMatch[]; images: HeaderMatch[] }
   fileName: string
   mode: "preview" | "import"
   generatedAt: string
@@ -42,7 +53,12 @@ export type ShamliImportReport = {
     number
   >
   images: Record<
-    "total" | "created" | "updated" | "unchanged" | "failed" | "pendingMigration",
+    | "total"
+    | "created"
+    | "updated"
+    | "unchanged"
+    | "failed"
+    | "pendingMigration",
     number
   >
   issues: { errors: number; warnings: number; byCode: Record<string, number> }

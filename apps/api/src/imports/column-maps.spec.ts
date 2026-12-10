@@ -16,7 +16,12 @@ import {
   parseSurveyedAt,
 } from "./column-maps"
 
-const FIXTURES = path.join(__dirname, "../../../../fixtures/survey")
+// Synthetic copies (structure of the real exports, no personal data):
+// scripts/fixtures/sanitize-survey-workbooks.py
+const FIXTURES = path.join(
+  __dirname,
+  "../../../../fixtures/survey/synthetic/chhata"
+)
 
 describe("column-maps", () => {
   it("detects presets by column count", () => {
@@ -38,7 +43,9 @@ describe("column-maps", () => {
     expect(extractWardNumber("वार्ड नंबर 2 - शेरगढ रोड़", "")).toBe(2)
     expect(extractWardNumber("", "249044-001-000001-001-R")).toBe(1)
     expect(extractWardNumber("Vijay singh", "249044-001-000001-001-R")).toBe(1)
-    expect(extractWardNumber("वार्ड नंबर 2 - शेरगढ रोड़", "249044-000-000232-006-C")).toBe(2)
+    expect(
+      extractWardNumber("वार्ड नंबर 2 - शेरगढ रोड़", "249044-000-000232-006-C")
+    ).toBe(2)
     expect(extractWardNumber("", "249044-000-000232-006-C")).toBeNull()
   })
 
@@ -85,10 +92,10 @@ describe("column-maps", () => {
       values[col - 1] = sheet.getRow(2).getCell(col).value
     }
     expect(cell(values, map.surveyId)).toMatch(/^\d+-\d{3}-\d+-/)
-    expect(cell(values, map.ownerName)).toBe("Vijay singh")
-    expect(normalizeParcelNo(cell(values, map.parcelNo), cell(values, map.surveyId))).toBe(
-      "000001"
-    )
+    expect(cell(values, map.ownerName)).toBe("Asha Saini")
+    expect(
+      normalizeParcelNo(cell(values, map.parcelNo), cell(values, map.surveyId))
+    ).toBe("000001")
     expect(parseBool(cell(values, map.hasMunicipalWaterSupply))).toBe(false)
     expect(parseBool(cell(values, map.hasAlternateWater))).toBe(true)
     expect(cell(values, map.waterSourceType)).toBe("Dug well")

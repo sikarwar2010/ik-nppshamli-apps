@@ -107,6 +107,29 @@ export type PublicPropertyTaxDuesFloor = {
   tax: number
 }
 
+/** Separate tax ledgers. A payment settles only the heads it is allocated to. */
+export type TaxHead = "PROPERTY_TAX" | "WATER_TAX" | "DRAINAGE_TAX" | "PENALTY"
+
+export type TaxHeadBalance = {
+  head: TaxHead
+  demand: number
+  paid: number
+  outstanding: number
+}
+
+export type TaxLedgerSummary = {
+  assessmentYearId: string
+  heads: TaxHeadBalance[]
+  totalDemand: number
+  totalPaid: number
+  totalOutstanding: number
+  /** Successful money beyond the demand (refund or adjust at the office). */
+  credit: number
+  needsReview: string[]
+}
+
+export type TaxHeadAllocation = { head: TaxHead; amount: number }
+
 export type PublicPropertyTaxDues = {
   id: string
   surveyId: string
@@ -150,7 +173,9 @@ export type PublicPropertyTaxDues = {
     annualBaseRate: number | null
     configFound: boolean
   }
-  /** True when a SUCCESS payment exists for this dues assessment year. */
+  /** Demand, paid and outstanding per tax head for this assessment year. */
+  ledger: TaxLedgerSummary
+  /** True only when every head for this assessment year is fully paid. */
   paidForAssessmentYear: boolean
 }
 
@@ -211,6 +236,10 @@ export type PublicPropertyTaxReceipt = PublicPropertyTaxPaymentStatus & {
     penalty: number
     totalDemand: number
   } | null
+  /** What this payment settled per head (empty for older payments). */
+  allocations: TaxHeadAllocation[]
+  /** Balance outstanding for the year when the receipt is viewed. */
+  outstandingNow: number | null
   gateway: string | null
   atomTxnId: string | null
 }
@@ -230,6 +259,8 @@ export type StaffPaymentReceipt = {
   remarks: string | null
   collectionDate: string
   collectedBy: { id: string; name: string } | null
+  /** What this payment settled per head (empty for older payments). */
+  allocations: Array<TaxHeadAllocation & { assessmentYearId: string }>
   survey: {
     id: string
     surveyId: string

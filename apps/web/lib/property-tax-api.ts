@@ -6,6 +6,7 @@ import type {
   PublicPropertyTaxSearchMode,
   PublicPropertyTaxSearchResult,
   PublicPropertyTaxWard,
+  TaxHead,
 } from "@workspace/types"
 
 import { publicApiGet, publicApiPost } from "./public-api"
@@ -53,6 +54,8 @@ export function createPublicPropertyTaxPayment(input: {
   surveyId: string
   payerMobile: string
   payerEmail?: string
+  /** Pay only these tax heads (each in full). Omitted → all outstanding. */
+  heads?: TaxHead[]
 }) {
   return publicApiPost<PublicPropertyTaxPaymentCreateResult>(
     "/api/v1/public/property-tax/payments",

@@ -14,7 +14,12 @@ import {
   type SurveyExportRecord,
 } from "./survey-excel-export"
 
-const FIXTURES = path.join(__dirname, "../../../../fixtures/survey")
+// Synthetic copies (structure of the real exports, no personal data):
+// scripts/fixtures/sanitize-survey-workbooks.py
+const FIXTURES = path.join(
+  __dirname,
+  "../../../../fixtures/survey/synthetic/chhata"
+)
 
 async function loadFixture(fileName: string) {
   const workbook = new ExcelJS.Workbook()
@@ -115,7 +120,7 @@ describe("survey-excel-export", () => {
     const exported = surveyToExcelRow(survey, "chhata-v1-38")
 
     expect(exported[map.surveyId]).toBe(cell(row2, map.surveyId))
-    expect(exported[map.ownerName]).toBe("Vijay singh")
+    expect(exported[map.ownerName]).toBe("Asha Saini")
     expect(exported[map.surveyedAt]).toBe(cell(row2, map.surveyedAt))
     expect(exported[map.hasAlternateWater!]).toBe("Yes")
     expect(exported[map.waterSourceType!]).toBe("Dug well")

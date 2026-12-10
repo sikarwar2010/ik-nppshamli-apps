@@ -1,9 +1,11 @@
 name: Deploy
 
-# Production releases: push a version tag (v1.2.3) or run manually for an
-# existing tag. The `production` environment must have required reviewers
-# configured in GitHub (Settings → Environments) so nothing ships unreviewed.
-# Runbook and rollback: docs/operations/ci-cd.md
+# Releases: push a version tag (v1.2.3) → production, or run manually for an
+# existing tag and choose staging or production. This is the ONLY deployment
+# trigger: Dokploy's own auto-deploy-on-push must be switched off, otherwise the
+# same commit could be deployed twice at once (docs/operations/ci-cd.md).
+# GitHub environments `staging` / `production` hold the secrets; `production`
+# must have required reviewers so nothing ships unreviewed.
 on:
   push:
     tags: ["v*.*.*"]
@@ -12,9 +14,15 @@ on:
       ref:
         description: "Tag to deploy (e.g. v1.2.3)"
         required: true
+      environment:
+        description: "Target environment"
+        type: choice
+        options: [production, staging]
+        default: production
 
 concurrency:
-  group: deploy-production
+  # One deployment per environment at a time; never cancel one mid-way.
+  group: deploy-${{ inputs.environment || 'production' }}
   cancel-in-progress: false
 
 permissions:
@@ -24,9 +32,41 @@ jobs:
   ci:
     uses: ./.github/workflows/ci.yml
 
-  publish:
-    name: Publish versioned images
+  release:
+    name: Resolve release
     needs: ci
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.r.outputs.tag }}
+      sha: ${{ steps.r.outputs.sha }}
+      environment: ${{ steps.r.outputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+      - id: r
+        env:
+          REF: ${{ inputs.ref || github.ref }}
+          TARGET: ${{ inputs.environment || 'production' }}
+        run: |
+          tag="${REF#refs/tags/}"
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Only version tags (vX.Y.Z) can be deployed, got '$tag'"; exit 1
+          fi
+          sha=$(git rev-list -n 1 "$tag")
+          # Releases must come from the protected branch.
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::$tag ($sha) is not on main"; exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "environment=$TARGET" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish versioned images (GHCR)
+    needs: release
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -37,11 +77,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
-      - id: version
-        run: echo "tag=${REF#refs/tags/}" >> "$GITHUB_OUTPUT"
-        env:
-          REF: ${{ inputs.ref || github.ref }}
+          ref: ${{ needs.release.outputs.sha }}
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -54,25 +90,34 @@ jobs:
           file: docker/${{ matrix.app }}.Dockerfile
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}/${{ matrix.app }}:${{ steps.version.outputs.tag }}
-            ghcr.io/${{ github.repository }}/${{ matrix.app }}:sha-${{ github.sha }}
+            ghcr.io/${{ github.repository }}/${{ matrix.app }}:${{ needs.release.outputs.tag }}
+            ghcr.io/${{ github.repository }}/${{ matrix.app }}:sha-${{ needs.release.outputs.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ needs.release.outputs.sha }}
+            org.opencontainers.image.version=${{ needs.release.outputs.tag }}
           build-args: |
-            API_BUILD_ID=${{ steps.version.outputs.tag }}
+            API_BUILD_ID=${{ needs.release.outputs.tag }}
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
 
   deploy:
-    name: Deploy to production (Dokploy)
-    needs: publish
+    name: Deploy to ${{ needs.release.outputs.environment }} (Dokploy)
+    needs: [release, publish]
     runs-on: ubuntu-latest
-    environment: production
+    environment: ${{ needs.release.outputs.environment }}
     timeout-minutes: 45
     env:
+      TAG: ${{ needs.release.outputs.tag }}
+      SHA: ${{ needs.release.outputs.sha }}
       PUBLIC_PORTAL_URL: ${{ vars.PUBLIC_PORTAL_URL }}
       PUBLIC_WEB_URL: ${{ vars.PUBLIC_WEB_URL }}
       # secrets.* is not allowed in step if: conditions; expose presence only.
       HAS_SSH_BACKUP: ${{ secrets.DEPLOY_SSH_HOST != '' }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Validate deployment configuration (values are never printed)
         env:
           DOKPLOY_DEPLOY_WEBHOOK: ${{ secrets.DOKPLOY_DEPLOY_WEBHOOK }}
@@ -84,7 +129,19 @@ jobs:
           case "$PUBLIC_PORTAL_URL$PUBLIC_WEB_URL" in *localhost*|*example.com*) echo "::error::Public URLs still point at placeholders"; missing=1;; esac
           exit $missing
 
-      - name: Back up production database (pg_dump over SSH)
+      - name: Dokploy will build exactly this release
+        # Dokploy builds docker-compose.prod.yml from the head of its configured
+        # branch (main). Deploying is refused unless that head is the tagged
+        # commit, so the running code always equals the reviewed release.
+        run: |
+          git fetch --no-tags origin main
+          head=$(git rev-parse origin/main)
+          if [ "$head" != "$SHA" ]; then
+            echo "::error::main is at $head but $TAG is $SHA. Tag the current head of main (or switch the compose file to the published GHCR images — docs/operations/ci-cd.md)."
+            exit 1
+          fi
+
+      - name: Back up the database before deploying (pg_dump over SSH)
         if: env.HAS_SSH_BACKUP == 'true'
         env:
           SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
@@ -99,8 +156,9 @@ jobs:
           stamp=$(date -u +%Y%m%dT%H%M%SZ)
           # Read-only dump; credentials stay inside the container's environment.
           ssh -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" \
-            "mkdir -p ~/backups/shamli && docker exec $PG_CONTAINER sh -c 'pg_dump -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -Fc' > ~/backups/shamli/pre-deploy-$stamp.dump && ls -l ~/backups/shamli/pre-deploy-$stamp.dump"
-          echo "Backup: ~/backups/shamli/pre-deploy-$stamp.dump" >> "$GITHUB_STEP_SUMMARY"
+            "mkdir -p ~/backups/shamli && docker exec $PG_CONTAINER sh -c 'pg_dump -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -Fc' > ~/backups/shamli/pre-deploy-$TAG-$stamp.dump && ls -l ~/backups/shamli/pre-deploy-$TAG-$stamp.dump"
+          echo "Backup: ~/backups/shamli/pre-deploy-$TAG-$stamp.dump" >> "$GITHUB_STEP_SUMMARY"
+          rm -f ~/.ssh/id_deploy
 
       - name: Warn when no pre-deploy backup is configured
         if: env.HAS_SSH_BACKUP != 'true'
@@ -109,8 +167,10 @@ jobs:
       - name: Trigger Dokploy deployment
         env:
           DOKPLOY_DEPLOY_WEBHOOK: ${{ secrets.DOKPLOY_DEPLOY_WEBHOOK }}
-        # Dokploy builds docker-compose.prod.yml at the deployed commit and runs
-        # `prisma migrate deploy` (additive, reviewed migrations) on API start.
+        # Dokploy rebuilds the compose stack; the API container runs
+        # `prisma migrate deploy` (additive, reviewed migrations; Prisma takes a
+        # database advisory lock so two starts can never migrate concurrently)
+        # before serving traffic. Never `migrate reset` / `db push`.
         run: curl -fsS -X POST "$DOKPLOY_DEPLOY_WEBHOOK" -o /dev/null
 
       - name: Wait for API readiness (Postgres, Redis, object storage)
@@ -134,13 +194,15 @@ jobs:
           check "$PUBLIC_WEB_URL/sitemap.xml" 200
           check "$PUBLIC_WEB_URL/api/v1/public/property-tax/wards" 200
           check "$PUBLIC_PORTAL_URL/api/v1/surveys" 401
+          curl -fsSI "$PUBLIC_PORTAL_URL/login" | grep -qi '^x-robots-tag: noindex' || { echo "::error::portal is indexable"; exit 1; }
 
       - name: Deployment summary
         if: always()
         run: |
           {
-            echo "## Deployment ${{ job.status }}"
-            echo "- Ref: \`${{ inputs.ref || github.ref_name }}\` (${{ github.sha }})"
+            echo "## ${{ needs.release.outputs.environment }} deployment: ${{ job.status }}"
+            echo "- Release: \`$TAG\` (\`$SHA\`)"
+            echo "- Images: ghcr.io/${{ github.repository }}/{api,portal,web}:$TAG"
             echo "- Portal: $PUBLIC_PORTAL_URL · Website: $PUBLIC_WEB_URL"
-            echo "- Rollback: re-run this workflow with the previous tag; restore the pre-deploy dump only if a migration must be reverted (docs/operations/ci-cd.md)."
+            echo "- Rollback: Dokploy → Deployments → redeploy the previous successful deployment, or revert on main through a pull request and release a new patch tag. Restore the pre-deploy dump only if a migration must be reverted (docs/operations/ci-cd.md)."
           } >> "$GITHUB_STEP_SUMMARY"

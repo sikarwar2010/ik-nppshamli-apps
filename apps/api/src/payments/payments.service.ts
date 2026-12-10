@@ -30,6 +30,12 @@ import {
 } from "./providers/atom-ndps.provider"
 import type { PaymentGatewayProvider } from "./providers/payment-provider"
 import { SandboxPaymentProvider } from "./providers/sandbox.provider"
+import {
+  allocationCreateData,
+  loadSurveyLedger,
+  planAllocationOrThrow,
+} from "../tax/survey-ledger"
+import type { LedgerAllocation } from "../tax/tax-ledger"
 
 const AMOUNT_TOLERANCE = 0.01
 
@@ -124,7 +130,7 @@ export class PaymentsService {
       })
     }
 
-    const { amount, survey, wardId, assessmentYearId } =
+    const { amount, survey, wardId, assessmentYearId, allocations } =
       await this.resolveSurveyPayableAmount(input.surveyId)
     assertSurveyAccess(user, survey, "read")
     assertPaymentAccess(user, { id: "", collectedById: user.id }, "create")
@@ -138,6 +144,7 @@ export class PaymentsService {
         payerMobile: input.payerMobile?.trim() || survey.mobile || undefined,
         payerEmail: input.payerEmail?.trim() || undefined,
         assessmentYearId,
+        allocations,
       },
       user.id
     )
@@ -152,6 +159,7 @@ export class PaymentsService {
     payerMobile: string
     payerEmail?: string
     assessmentYearId?: string
+    allocations?: LedgerAllocation[]
   }) {
     return this.createOnlinePayment(input, null)
   }
@@ -177,7 +185,8 @@ export class PaymentsService {
     return config?.assessmentYear.id ?? null
   }
 
-  private async resolveSurveyPayableAmount(surveyId: string) {
+  /** Survey, its latest published tax configuration and the computed annual demand. */
+  private async resolveSurveyDues(surveyId: string) {
     const id = surveyId.trim()
     const survey = await this.prisma.survey.findFirst({
       where: { id, status: "ACTIVE", deletedAt: null },
@@ -252,21 +261,76 @@ export class PaymentsService {
     }
 
     const dues = computePublicDuesPayload(survey, config)
-    const amount = Number(dues.tax.totalDemand)
-    if (!Number.isFinite(amount) || amount <= 0) {
+    return { survey, config, dues }
+  }
+
+  private async resolveSurveyPayableAmount(surveyId: string) {
+    const { survey, config, dues } = await this.resolveSurveyDues(surveyId)
+    if (!Number.isFinite(dues.tax.totalDemand) || dues.tax.totalDemand <= 0) {
       throw new BadRequestException({
         code: "DUES_NOT_PAYABLE",
         message:
           "Tax dues are not payable for this property yet. Published rates may be missing or zero.",
       })
     }
+    // Collect what is still outstanding (per head), not the full annual demand.
+    const { year } = await loadSurveyLedger(this.prisma, {
+      surveyId: survey.id,
+      assessmentYearId: config.assessmentYear.id,
+      tax: dues.tax,
+    })
+    const plan = planAllocationOrThrow(year, {})
 
     return {
-      amount,
+      amount: plan.amount,
+      allocations: plan.allocations,
       survey,
       wardId: survey.wardId,
       assessmentYearId: config.assessmentYear.id,
     }
+  }
+
+  /**
+   * Per-head allocation for a counter collection. Validates the amount against
+   * the property's outstanding balance (no overpayment, no paying a head that
+   * is already settled). When the ward has no published tax configuration, or
+   * the published rates give a zero demand, the amount cannot be validated per
+   * head and the payment is recorded as before, without allocations.
+   */
+  private async planOfflineAllocation(
+    surveyId: string,
+    request: { amount: number; heads?: Record<string, number> },
+    db: Prisma.TransactionClient | PrismaService = this.prisma
+  ): Promise<{
+    assessmentYearId: string | null
+    allocations: LedgerAllocation[]
+  }> {
+    let ctx: Awaited<ReturnType<PaymentsService["resolveSurveyDues"]>>
+    try {
+      ctx = await this.resolveSurveyDues(surveyId)
+    } catch (err) {
+      const code = (err as { response?: { code?: string } })?.response?.code
+      if (
+        err instanceof NotFoundException &&
+        code === "TAX_CONFIG_NOT_PUBLISHED"
+      ) {
+        return { assessmentYearId: null, allocations: [] }
+      }
+      throw err
+    }
+    const assessmentYearId = ctx.config.assessmentYear.id
+    if (!(ctx.dues.tax.totalDemand > 0))
+      return { assessmentYearId, allocations: [] }
+    const { year } = await loadSurveyLedger(db, {
+      surveyId: ctx.survey.id,
+      assessmentYearId,
+      tax: ctx.dues.tax,
+    })
+    const plan = planAllocationOrThrow(year, {
+      amount: request.amount,
+      heads: request.heads,
+    })
+    return { assessmentYearId, allocations: plan.allocations }
   }
 
   private async createOnlinePayment(
@@ -278,6 +342,7 @@ export class PaymentsService {
       payerMobile?: string
       payerEmail?: string
       assessmentYearId?: string
+      allocations?: LedgerAllocation[]
     },
     collectedById: string | null
   ) {
@@ -298,6 +363,10 @@ export class PaymentsService {
         payerEmail: input.payerEmail,
         collectedById: collectedById ?? undefined,
         refundableAmount: input.amount,
+        // Inert until the payment is SUCCESS (the ledger ignores other statuses).
+        allocations: input.allocations?.length
+          ? { create: allocationCreateData(input.allocations) }
+          : undefined,
       },
     })
 
@@ -368,6 +437,8 @@ export class PaymentsService {
       collectionDate?: string
       chequeDdReference?: string
       remarks?: string
+      /** Optional per-head split, e.g. { PROPERTY_TAX: 2400 }. Omitted → head order. */
+      heads?: Record<string, number>
     },
     user: AuthUser
   ) {
@@ -412,38 +483,59 @@ export class PaymentsService {
     )
 
     const wardId = input.wardId?.trim() || survey.wardId
-    const assessmentYearId =
-      await this.resolveLatestPublishedAssessmentYearId(wardId)
     const paymentReference = `OFF-${Date.now()}-${randomUUID().slice(0, 8)}`
     const receiptNumber = input.receiptNumber?.trim() || paymentReference
 
     let payment
+    let allocations: LedgerAllocation[] = []
     try {
-      payment = await this.prisma.payment.create({
-        data: {
-          paymentReference,
-          amount: input.amount,
-          paymentMode: input.paymentMode,
-          status: PaymentStatus.SUCCESS,
-          surveyId: survey.id,
-          wardId,
-          assessmentYearId,
-          payerName: input.payerName?.trim() || survey.ownerName,
-          payerMobile: input.payerMobile?.trim() || survey.mobile,
-          receiptNumber,
-          collectionDate: input.collectionDate
-            ? new Date(input.collectionDate)
-            : new Date(),
-          chequeDdReference: input.chequeDdReference?.trim() || null,
-          remarks: input.remarks?.trim() || null,
-          collectedById: user.id,
-          refundableAmount: input.amount,
-        },
-        include: {
-          survey: { select: this.receiptSurveySelect },
-          ward: { select: { id: true, number: true, name: true, code: true } },
-          collectedBy: { select: { id: true, name: true } },
-        },
+      // Lock the property row so two counters cannot both collect the same
+      // outstanding amount (validate + insert happen under the same lock).
+      payment = await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "survey" WHERE "id" = ${survey.id} FOR UPDATE`
+        const planned = await this.planOfflineAllocation(
+          survey.id,
+          { amount: input.amount, heads: input.heads },
+          tx
+        )
+        allocations = planned.allocations
+        const assessmentYearId =
+          planned.assessmentYearId ??
+          (await this.resolveLatestPublishedAssessmentYearId(wardId))
+        return tx.payment.create({
+          data: {
+            paymentReference,
+            amount: input.amount,
+            paymentMode: input.paymentMode,
+            status: PaymentStatus.SUCCESS,
+            surveyId: survey.id,
+            wardId,
+            assessmentYearId,
+            payerName: input.payerName?.trim() || survey.ownerName,
+            payerMobile: input.payerMobile?.trim() || survey.mobile,
+            receiptNumber,
+            collectionDate: input.collectionDate
+              ? new Date(input.collectionDate)
+              : new Date(),
+            chequeDdReference: input.chequeDdReference?.trim() || null,
+            remarks: input.remarks?.trim() || null,
+            collectedById: user.id,
+            refundableAmount: input.amount,
+            allocations: allocations.length
+              ? { create: allocationCreateData(allocations) }
+              : undefined,
+          },
+          include: {
+            survey: { select: this.receiptSurveySelect },
+            ward: {
+              select: { id: true, number: true, name: true, code: true },
+            },
+            collectedBy: { select: { id: true, name: true } },
+            allocations: {
+              select: { head: true, assessmentYearId: true, amount: true },
+            },
+          },
+        })
       })
     } catch (err) {
       if (
@@ -469,6 +561,7 @@ export class PaymentsService {
         amount: input.amount,
         surveyId: survey.id,
         receiptNumber,
+        allocations,
       },
     })
 
@@ -482,6 +575,9 @@ export class PaymentsService {
         survey: { select: this.receiptSurveySelect },
         ward: { select: { id: true, number: true, name: true, code: true } },
         collectedBy: { select: { id: true, name: true } },
+        allocations: {
+          select: { head: true, assessmentYearId: true, amount: true },
+        },
       },
     })
     if (!payment) {
@@ -540,6 +636,11 @@ export class PaymentsService {
       code: string
     } | null
     collectedBy: { id: string; name: string } | null
+    allocations?: Array<{
+      head: string
+      assessmentYearId: string
+      amount: Prisma.Decimal | number
+    }>
   }) {
     const survey = payment.survey
     const addressParts = survey
@@ -548,7 +649,7 @@ export class PaymentsService {
           survey.streetName,
           survey.locality,
           survey.colony,
-          survey.city ?? "Nagar Panchayat Chhata",
+          survey.city,
           survey.pincode,
         ].filter(Boolean)
       : []
@@ -571,6 +672,12 @@ export class PaymentsService {
       collectedBy: payment.collectedBy
         ? { id: payment.collectedBy.id, name: payment.collectedBy.name }
         : null,
+      /** What this payment settled, per tax head (empty for legacy payments). */
+      allocations: (payment.allocations ?? []).map((a) => ({
+        head: a.head,
+        assessmentYearId: a.assessmentYearId,
+        amount: Number(a.amount),
+      })),
       survey: survey
         ? {
             id: survey.id,

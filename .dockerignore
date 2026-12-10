@@ -25,3 +25,7 @@ uploads
 apps/portal/playwright.config.ts
 apps/api/test
 apps/api/**/*.spec.ts
+# Survey workbooks and archives never enter build contexts (personal data)
+**/*.xlsx
+**/*.xls
+**/*.zip

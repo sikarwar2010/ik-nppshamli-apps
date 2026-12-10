@@ -1,0 +1,707 @@
+{
+  "entries": {
+    "cmd-1796888010283": {
+      "key": "cmd-1796888010283",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps\\\" && ls -la && git log --oneline | head -20 && git remote -v && cat package.json 2>/dev/null | head -60\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:33:30.283Z",
+      "lastAccessed": "2026-12-10T07:33:30.283Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:33:30.283Z"
+    },
+    "cmd-1796888010876": {
+      "key": "cmd-1796888010876",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps\\\" && git ls-files | grep -v node_modules | awk -F/ '{print $1\\\"/\\\"$2\\\"/\\\"$3}' | sort | uniq -c | sort -rn | head -60\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:33:30.876Z",
+      "lastAccessed": "2026-12-10T07:33:30.876Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:33:30.876Z"
+    },
+    "cmd-1796888018567": {
+      "key": "cmd-1796888018567",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps\\\" && cat README.md && ls apps/web/sites && git ls-files apps/web/sites && echo ---- && grep -rIil \\\"dhanaura\\\\|धनौरा\\\" --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.next . | head -30; echo ---; grep -rIl \\\"shamli\\\\|शामली\\\" --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.next . | wc -l\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:33:38.567Z",
+      "lastAccessed": "2026-12-10T07:33:38.567Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:33:38.567Z"
+    },
+    "cmd-1796888027490": {
+      "key": "cmd-1796888027490",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps\\\" && grep -n -i \\\"dhanaura\\\\|shamli\\\\|chhata\\\\|SITE\\\" .env docker-compose.yml | sed 's/\\\\(PASSWORD\\\\|SECRET\\\\|KEY\\\\)=.*/\\\\1=<redacted>/I'; echo ---; git check-ignore -v .env; echo ---; grep -n -i \\\"site\\\\|domain\\\\|HOST\\\\|URL\\\" .env.production.example | sed 's/=.*secret.*/=<redacted>/I'; echo; cat apps/web/sites/types.ts | head -80\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:33:47.490Z",
+      "lastAccessed": "2026-12-10T07:33:47.490Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:33:47.490Z"
+    },
+    "cmd-1796888033992": {
+      "key": "cmd-1796888033992",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project\\\" && ls -la; echo ---; ls /c/ringerlabs-books/project/ringerlabs-pro 2>/dev/null; echo ---; find /c/ringerlabs-books -maxdepth 5 -type d -iname \\\"*dhanaura*\\\" -not -path \\\"*/node_modules/*\\\" 2>/dev/null | head; find /c/Users/sikar -maxdepth 4 -type d -iname \\\"*dhanaura*\\\" -not -path \\\"*/node_modules/*\\\" 2>/dev/null | head\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:33:53.992Z",
+      "lastAccessed": "2026-12-10T07:33:53.992Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:33:53.992Z"
+    },
+    "cmd-1796888040854": {
+      "key": "cmd-1796888040854",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps && git log --oneline | head -5; git status --short | head; cat package.json | head -5; echo ---; for d in /c/Users/sikar/Downloads /c/Users/sikar/Desktop /c/Users/sikar/Documents /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project; do find \\\"$d\\\" -maxdepth 3 \\\\( -iname \\\"survey-data-district-SHA-wards*\\\" -o -iname \\\"WhatsApp Image 2026-12-09*\\\" -o -iname \\\"3-Lajpat-Rai*\\\" \\\\) -not -path \\\"*/node_modules/*\\\" 2>/dev/null; done\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:34:00.854Z",
+      "lastAccessed": "2026-12-10T07:34:00.854Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:34:00.854Z"
+    },
+    "cmd-1796888048829": {
+      "key": "cmd-1796888048829",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project && for r in ik-nppshamli-apps ik-nppdhanaura-apps; do echo \\\"== $r\\\"; grep -rIl \\\"shamli-v3-39\\\\|shamli-v4\\\" $r --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.next --exclude-dir=dist | head; grep -rIn \\\"Sector Number\\\" $r --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.next --exclude-dir=dist | head -5; done; echo; cd ik-nppdhanaura-apps && git diff --stat && ls apps/web/sites 2>/dev/null; grep -rIil \\\"dhanaura\\\" apps/web --exclude-dir=node_modules --exclude-dir=.next | head\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:34:08.829Z",
+      "lastAccessed": "2026-12-10T07:34:08.829Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:34:08.829Z"
+    },
+    "cmd-1796888059579": {
+      "key": "cmd-1796888059579",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps && ls apps/api/src | head -50; grep -rIl \\\"HEADER_MISMATCH\\\\|preset\\\" apps/api/src | head; echo ---; grep -rIn \\\"chairman\\\\|अध्यक्ष\\\\|अधिशासी\\\" apps/web --include=*.ts --include=*.tsx --exclude-dir=node_modules --exclude-dir=.next | head -15\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:34:19.579Z",
+      "lastAccessed": "2026-12-10T07:34:19.579Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:34:19.579Z"
+    },
+    "cmd-1796888087926": {
+      "key": "cmd-1796888087926",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps\\\" && ls apps/api/src/imports && wc -l apps/api/src/imports/*.ts && cat docs/shamli/excel-import.md | head -120\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:34:47.926Z",
+      "lastAccessed": "2026-12-10T07:34:47.926Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:34:47.926Z"
+    },
+    "cmd-1796888100076": {
+      "key": "cmd-1796888100076",
+      "value": "{\"command\":\"mkdir -p /c/Users/sikar/AppData/Local/Temp/npp-fixtures-zip && cd /c/Users/sikar/AppData/Local/Temp/npp-fixtures-zip && cp /c/Users/sikar/Downloads/survey-data-district-SHA-wards.zip in.zip && unzip -l in.zip && unzip -o -q in.zip -d extracted && find extracted -type f | head\",\"exitCode\":127,\"success\":false}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:35:00.076Z",
+      "lastAccessed": "2026-12-10T07:35:00.076Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:35:00.076Z"
+    },
+    "cmd-1796888118143": {
+      "key": "cmd-1796888118143",
+      "value": "{\"command\":\"mkdir -p /c/Users/sikar/AppData/Local/Temp/npp-scripts && cat > /c/Users/sikar/AppData/Local/Temp/npp-scripts/inspect.cjs <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:35:18.143Z",
+      "lastAccessed": "2026-12-10T07:35:18.143Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:35:18.143Z"
+    },
+    "cmd-1796888122316": {
+      "key": "cmd-1796888122316",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps\\\" && ls apps/api/node_modules 2>&1 | head; ls node_modules/.pnpm 2>/dev/null | grep -i exceljs; grep exceljs apps/api/package.json\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:35:22.316Z",
+      "lastAccessed": "2026-12-10T07:35:22.316Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:35:22.316Z"
+    },
+    "cmd-1796888128030": {
+      "key": "cmd-1796888128030",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps\\\" && pnpm install --frozen-lockfile 2>&1 | tail -15\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:35:28.030Z",
+      "lastAccessed": "2026-12-10T07:35:28.030Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:35:28.030Z"
+    },
+    "cmd-1796888171668": {
+      "key": "cmd-1796888171668",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps\\\" && CI=true pnpm install --frozen-lockfile 2>&1 | tail -15\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:36:11.668Z",
+      "lastAccessed": "2026-12-10T07:36:11.668Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:36:11.668Z"
+    },
+    "cmd-1796888176898": {
+      "key": "cmd-1796888176898",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps\\\" && node /c/Users/sikar/AppData/Local/Temp/npp-scripts/inspect.cjs \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" C:/Users/sikar/AppData/Local/Temp/npp-fixtures-zip/extracted/800645/*.xlsx \\\"fixtures/survey/Ward 3.xlsx\\\" 2>&1 | cut -c1-1500\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:36:16.898Z",
+      "lastAccessed": "2026-12-10T07:36:16.898Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:36:16.898Z"
+    },
+    "cmd-1796888184823": {
+      "key": "cmd-1796888184823",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps\\\" && grep -rn \\\"SHAMLI_PRESET\\\\|SURVEY_HEADERS\\\\|isShamliSurveyHeaderRow\\\\|parseShamliWorkbook\\\\|shamli-v3-39\\\" apps packages --include=*.ts --include=*.tsx --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=dist | grep -v \\\"^apps/api/tmp\\\"; echo ---; grep -n -i \\\"sector\\\" apps/api/prisma/schema.prisma; grep -n \\\"model Survey \\\" -A5 apps/api/prisma/schema.prisma | head; ls apps/api/prisma/migrations | tail -5\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:36:24.823Z",
+      "lastAccessed": "2026-12-10T07:36:24.823Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:36:24.823Z"
+    },
+    "cmd-1796888192082": {
+      "key": "cmd-1796888192082",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && sed -n 95,280p src/imports/imports.service.ts && echo ----- && sed -n 380,400p src/imports/imports.service.ts\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:36:32.082Z",
+      "lastAccessed": "2026-12-10T07:36:32.082Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:36:32.082Z"
+    },
+    "cmd-1796888192166": {
+      "key": "cmd-1796888192166",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && sed -n 60,330p src/imports/shamli-import.service.ts\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:36:32.166Z",
+      "lastAccessed": "2026-12-10T07:36:32.166Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:36:32.166Z"
+    },
+    "cmd-1796888217346": {
+      "key": "cmd-1796888217346",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && sed -n 1,60p src/imports/shamli-excel-export.ts && sed -n 180,241p src/imports/shamli-excel-export.ts && ls src/cli && cat prisma/migrations/20261021000000_shamli_survey_source_fields_and_image_storage/migration.sql | head -30 && grep -n \\\"sourceStatus\\\\|surveyorName\\\\|isSlum\\\\|sourceExtras\\\" prisma/schema.prisma\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:36:57.346Z",
+      "lastAccessed": "2026-12-10T07:36:57.346Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:36:57.346Z"
+    },
+    "cmd-1796888222584": {
+      "key": "cmd-1796888222584",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && sed -n 60,180p src/imports/shamli-excel-export.ts && sed -n 196,206p prisma/schema.prisma && sed -n 252,270p prisma/schema.prisma\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:37:02.584Z",
+      "lastAccessed": "2026-12-10T07:37:02.584Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:37:02.584Z"
+    },
+    "cmd-1796888232545": {
+      "key": "cmd-1796888232545",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && mkdir -p prisma/migrations/20261210000000_survey_sector_number && printf -- '-- Additive, nullable: no existing rows are rewritten.\\\\n-- AlterTable\\\\nALTER TABLE \\\"survey\\\" ADD COLUMN     \\\"sectorNumber\\\" TEXT;\\\\n' > prisma/migrations/20261210000000_survey_sector_number/migration.sql && cat prisma/migrations/20261210000000_survey_sector_number/migration.sql && grep -n '\\\"prisma:\\\\|\\\"test\\\\|\\\"typecheck\\\\|\\\"build' package.json\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:37:12.545Z",
+      "lastAccessed": "2026-12-10T07:37:12.545Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:37:12.545Z"
+    },
+    "cmd-1796888343376": {
+      "key": "cmd-1796888343376",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && grep -n \\\"SHAMLI_PRESET\\\\|surveyWriteData(\\\\|emptyReport(\\\\|COMPARED_FIELDS = \\\\|\\\\\\\"mobile\\\\\\\",\\\\|import {\\\\|} from\\\" src/imports/shamli-import.service.ts | head -30; sed -n 1,40p src/imports/shamli-import.service.ts\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:39:03.376Z",
+      "lastAccessed": "2026-12-10T07:39:03.376Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:39:03.376Z"
+    },
+    "cmd-1796888353610": {
+      "key": "cmd-1796888353610",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && f=src/imports/shamli-import.service.ts && python - \\\"$f\\\" <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:39:13.610Z",
+      "lastAccessed": "2026-12-10T07:39:13.610Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:39:13.610Z"
+    },
+    "cmd-1796888358463": {
+      "key": "cmd-1796888358463",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && grep -n \\\"private async\\\\|private \\\\w*(\\\\|ctx: {\\\\|parse\\\\.\\\\|parse:\\\" src/imports/shamli-import.service.ts | sed -n 1,60p\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:39:18.463Z",
+      "lastAccessed": "2026-12-10T07:39:18.463Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:39:18.463Z"
+    },
+    "cmd-1796888362410": {
+      "key": "cmd-1796888362410",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && sed -n 360,425p src/imports/shamli-import.service.ts\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:39:22.410Z",
+      "lastAccessed": "2026-12-10T07:39:22.410Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:39:22.410Z"
+    },
+    "cmd-1796888370536": {
+      "key": "cmd-1796888370536",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && python - src/imports/shamli-import.service.ts <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:39:30.536Z",
+      "lastAccessed": "2026-12-10T07:39:30.536Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:39:30.536Z"
+    },
+    "cmd-1796888384283": {
+      "key": "cmd-1796888384283",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && python - src/imports/imports.service.ts <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:39:44.283Z",
+      "lastAccessed": "2026-12-10T07:39:44.283Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:39:44.283Z"
+    },
+    "cmd-1796888395070": {
+      "key": "cmd-1796888395070",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && python - src/imports/shamli-excel-export.ts <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:39:55.070Z",
+      "lastAccessed": "2026-12-10T07:39:55.070Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:39:55.070Z"
+    },
+    "cmd-1796888399509": {
+      "key": "cmd-1796888399509",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && sed -n 890,915p src/imports/imports.service.ts; grep -n \\\"SURVEY_HEADERS\\\\|values\\\\[\\\\|Record<SurveyHeader\\\\|headers\\\\b\\\" src/cli/reconcile-shamli-workbook.ts | head -30; sed -n 300,330p src/cli/reconcile-shamli-workbook.ts\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:39:59.509Z",
+      "lastAccessed": "2026-12-10T07:39:59.509Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:39:59.509Z"
+    },
+    "cmd-1796888405721": {
+      "key": "cmd-1796888405721",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && sed -n 150,235p src/cli/reconcile-shamli-workbook.ts\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:40:05.721Z",
+      "lastAccessed": "2026-12-10T07:40:05.721Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:40:05.721Z"
+    },
+    "cmd-1796888410433": {
+      "key": "cmd-1796888410433",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && grep -n \\\"SURVEY_RULES\\\" -A8 src/cli/reconcile-shamli-workbook.ts | head -20; grep -n '\\\"Mobile No\\\"\\\\|\\\"Ward Name\\\"' src/cli/reconcile-shamli-workbook.ts\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:40:10.433Z",
+      "lastAccessed": "2026-12-10T07:40:10.433Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:40:10.433Z"
+    },
+    "cmd-1796888422483": {
+      "key": "cmd-1796888422483",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && python - <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:40:22.483Z",
+      "lastAccessed": "2026-12-10T07:40:22.483Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:40:22.483Z"
+    },
+    "cmd-1796888427293": {
+      "key": "cmd-1796888427293",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && pnpm typecheck 2>&1 | tail -30\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:40:27.293Z",
+      "lastAccessed": "2026-12-10T07:40:27.293Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:40:27.293Z"
+    },
+    "cmd-1796888439459": {
+      "key": "cmd-1796888439459",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && npx prisma generate 2>&1 | tail -3 && npx tsc --noEmit -p tsconfig.build.json 2>&1 | tail -30\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:40:39.459Z",
+      "lastAccessed": "2026-12-10T07:40:39.459Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:40:39.459Z"
+    },
+    "cmd-1796888456969": {
+      "key": "cmd-1796888456969",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && npx jest src/imports 2>&1 | tail -40\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:40:56.969Z",
+      "lastAccessed": "2026-12-10T07:40:56.969Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:40:56.969Z"
+    },
+    "cmd-1796888555518": {
+      "key": "cmd-1796888555518",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && cat > /c/Users/sikar/AppData/Local/Temp/npp-scripts/tally.spec.ts <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:42:35.518Z",
+      "lastAccessed": "2026-12-10T07:42:35.518Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:42:35.518Z"
+    },
+    "cmd-1796888579344": {
+      "key": "cmd-1796888579344",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && sed -e 's/^it(\\\"tally\\\", async () => {/;(async () => {/' -e 's/^})$/})()/' /c/Users/sikar/AppData/Local/Temp/npp-scripts/tally.spec.ts > /c/Users/sikar/AppData/Local/Temp/npp-scripts/tally.ts && sed -i 's#^import ExcelJS from \\\"exceljs\\\"#import { createRequire } from \\\"node:module\\\"\\\\nconst ExcelJS = createRequire(\\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api/package.json\\\")(\\\"exceljs\\\")#' /c/Users/sikar/AppData/Local/Temp/npp-scripts/tally.ts && npx tsx /c/Users/sikar/AppData/Local/Temp/npp-scripts/tally.ts 2>&1 | head -40\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:42:59.344Z",
+      "lastAccessed": "2026-12-10T07:42:59.344Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:42:59.344Z"
+    },
+    "cmd-1796888590798": {
+      "key": "cmd-1796888590798",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && ls test; cat test/jest-e2e.json; head -30 test/setup-env.ts; docker ps --format '{{.Names}}\\\\t{{.Status}}\\\\t{{.Ports}}' 2>&1 | head\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:43:10.798Z",
+      "lastAccessed": "2026-12-10T07:43:10.798Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:43:10.798Z"
+    },
+    "cmd-1796888633826": {
+      "key": "cmd-1796888633826",
+      "value": "{\"command\":\"for i in $(seq 1 60); do docker info >/dev/null 2>&1 && { echo ready; exit 0; }; sleep 3; done; echo timeout\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:43:53.826Z",
+      "lastAccessed": "2026-12-10T07:43:53.826Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:43:53.826Z"
+    },
+    "cmd-1796888646690": {
+      "key": "cmd-1796888646690",
+      "value": "{\"command\":\"docker ps --format '{{.Names}}\\\\t{{.Ports}}' ; docker run -d --rm --name npp-import-test-pg -e POSTGRES_USER=itest -e POSTGRES_PASSWORD=[redacted] -e POSTGRES_DB=itest -p 127.0.0.1:55440:5432 postgres:16-alpine && for i in $(seq 1 40); do docker exec npp-import-test-pg pg_isready -U itest -d itest >/dev/null 2>&1 && { echo pg-ready; break; }; sleep 2; done\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:44:06.690Z",
+      "lastAccessed": "2026-12-10T07:44:06.690Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:44:06.690Z"
+    },
+    "cmd-1796888669284": {
+      "key": "cmd-1796888669284",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && DATABASE_URL=\\\"postgresql://itest:[redacted]@127.0.0.1:55440/itest?schema=public\\\" npx prisma migrate deploy 2>&1 | tail -6; grep -n \\\"this.storage\\\\.\\\\|this.audit\\\\.\\\\|this.prisma.\\\\$transaction\\\" src/imports/shamli-import.service.ts | head; grep -n \\\"model Ward \\\" -A12 prisma/schema.prisma | head -16\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:44:29.284Z",
+      "lastAccessed": "2026-12-10T07:44:29.284Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:44:29.284Z"
+    },
+    "cmd-1796888678418": {
+      "key": "cmd-1796888678418",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && sed -n 455,535p src/imports/shamli-import.service.ts; grep -n \\\"constructor\\\" -A4 src/prisma/prisma.service.ts; grep -rn \\\"rollback\\\" src/imports/*.ts src/cli/rollback-shamli-import.ts | grep -n \\\"export\\\\|function\\\" | head\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:44:38.418Z",
+      "lastAccessed": "2026-12-10T07:44:38.418Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:44:38.418Z"
+    },
+    "cmd-1796888692872": {
+      "key": "cmd-1796888692872",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && cat test/redis-teardown.ts | head -20; ls ../../packages/types/dist 2>&1 | head -3; grep -n \\\"log(\\\" -A3 src/audit/audit.service.ts | head; grep -n \\\"bucketName\\\\|async putObject\\\\|async getObject\\\" src/storage/storage.service.ts\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:44:52.872Z",
+      "lastAccessed": "2026-12-10T07:44:52.872Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:44:52.872Z"
+    },
+    "cmd-1796888698476": {
+      "key": "cmd-1796888698476",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && sed -n 1,40p src/audit/audit.service.ts; sed -n 600,660p src/imports/shamli-import.service.ts\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:44:58.476Z",
+      "lastAccessed": "2026-12-10T07:44:58.476Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:44:58.476Z"
+    },
+    "cmd-1796888716808": {
+      "key": "cmd-1796888716808",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && grep -n \\\"^model Payment \\\" -A30 prisma/schema.prisma | grep -v \\\"^\\\\S*-\\\\s*//\\\" | head -34; grep -n \\\"^model ImportJob\\\" -A8 prisma/schema.prisma; grep -n \\\"importJobId\\\\b.*@relation\\\\|importJob \\\" prisma/schema.prisma\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:45:16.808Z",
+      "lastAccessed": "2026-12-10T07:45:16.808Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:45:16.808Z"
+    },
+    "cmd-1796888828055": {
+      "key": "cmd-1796888828055",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && sed -i 's|^const suite = safeDb && haveFixtures ? describe : describe.skip|const suite = safeDb \\\\&\\\\& haveFixtures ? describe : describe.skip\\\\n\\\\njest.setTimeout(180_000)|' test/shamli-import.e2e-spec.ts && IMPORT_IT_DATABASE_URL=\\\"postgresql://itest:[redacted]@127.0.0.1:55440/itest?schema=public\\\" npx jest --config test/jest-e2e.json shamli-import 2>&1 | grep -v \\\"^\\\\s*at \\\\|Nest\\\\]\\\\|Invalid\\\\|Unique constraint\\\\|^$\\\" | tail -40\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:47:08.055Z",
+      "lastAccessed": "2026-12-10T07:47:08.055Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:47:08.055Z"
+    },
+    "cmd-1796888861398": {
+      "key": "cmd-1796888861398",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && npx jest 2>&1 | grep -E \\\"^(Tests|Test Suites|FAIL)\\\" ; npx eslint src/imports src/cli test/shamli-import.e2e-spec.ts 2>&1 | tail -15\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:47:41.398Z",
+      "lastAccessed": "2026-12-10T07:47:41.398Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:47:41.398Z"
+    },
+    "cmd-1796888867148": {
+      "key": "cmd-1796888867148",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && grep -rln \\\"describe.skip\\\\|it.skip\\\\|xit(\\\\|xdescribe\\\" src | head; git stash list | head -2; grep -n '\\\"env\\\"\\\\|globalEnv\\\\|passThroughEnv' ../../turbo.json\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:47:47.148Z",
+      "lastAccessed": "2026-12-10T07:47:47.148Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:47:47.148Z"
+    },
+    "cmd-1796888872420": {
+      "key": "cmd-1796888872420",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps\\\" && sed -n 1,30p turbo.json\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:47:52.420Z",
+      "lastAccessed": "2026-12-10T07:47:52.420Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:47:52.420Z"
+    },
+    "cmd-1796888884876": {
+      "key": "cmd-1796888884876",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/portal\\\" && grep -rln \\\"import\\\" app --include=*.tsx | xargs grep -l \\\"preview\\\\|mappingPreset\\\" | head; grep -rn \\\"mappingPreset\\\\|duplicateCandidates\\\\|byCode\\\" app lib components --include=*.ts --include=*.tsx | head -20\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:48:04.876Z",
+      "lastAccessed": "2026-12-10T07:48:04.876Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:48:04.876Z"
+    },
+    "cmd-1796888889702": {
+      "key": "cmd-1796888889702",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/portal\\\" && cat \\\"app/(app)/surveys/import/_components/types.ts\\\" && cat \\\"app/(app)/surveys/import/_components/shamli-import-report.tsx\\\" && wc -l \\\"app/(app)/surveys/import/page.tsx\\\" && ls \\\"app/(app)/surveys/import/_components\\\"\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:48:09.702Z",
+      "lastAccessed": "2026-12-10T07:48:09.702Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:48:09.702Z"
+    },
+    "cmd-1796888917424": {
+      "key": "cmd-1796888917424",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && sed -n 70,96p src/imports/imports.service.ts; grep -n \\\"FileInterceptor\\\\|limits\\\\|Roles\\\\|Permissions\\\\|@Post\\\\|UseGuards\\\" src/imports/imports.controller.ts\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:48:37.424Z",
+      "lastAccessed": "2026-12-10T07:48:37.424Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:48:37.424Z"
+    },
+    "cmd-1796888924407": {
+      "key": "cmd-1796888924407",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && sed -n 1,93p src/imports/imports.controller.ts | grep -v \\\"^import\\\\|^$\\\" | head -60; grep -rn \\\"function assertExcelUpload\\\" -A25 src | head -32; grep -rn \\\"fileSize\\\\|limits:\\\" src/main.ts src/app.module.ts src/imports | head\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:48:44.407Z",
+      "lastAccessed": "2026-12-10T07:48:44.407Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:48:44.407Z"
+    },
+    "cmd-1796888967703": {
+      "key": "cmd-1796888967703",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps\\\" && python - <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:49:27.703Z",
+      "lastAccessed": "2026-12-10T07:49:27.703Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:49:27.703Z"
+    },
+    "cmd-1796888987753": {
+      "key": "cmd-1796888987753",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps\\\" && python - <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:49:47.753Z",
+      "lastAccessed": "2026-12-10T07:49:47.753Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:49:47.753Z"
+    },
+    "cmd-1796889010814": {
+      "key": "cmd-1796889010814",
+      "value": "{\"command\":\"cd \\\"C:/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppshamli-apps/apps/api\\\" && npx nest build 2>&1 | tail -5 && ls dist/cli/ | head && echo BUILD_OK\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:50:10.814Z",
+      "lastAccessed": "2026-12-10T07:50:10.814Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:50:10.814Z"
+    },
+    "cmd-1796889018937": {
+      "key": "cmd-1796889018937",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps && git status --short && cat apps/web/content/people.ts && grep -rn \\\"Praveen\\\\|प्रवीण\\\\|Awadesh\\\\|अवधेश\\\\|leader-chairman\\\\|leader-eo\\\" --include=*.ts --include=*.tsx --include=*.json --include=*.md -l . --exclude-dir=node_modules --exclude-dir=.next | head -20\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:50:18.937Z",
+      "lastAccessed": "2026-12-10T07:50:18.937Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:50:18.937Z"
+    },
+    "cmd-1796889027299": {
+      "key": "cmd-1796889027299",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && grep -n \\\"export type Person\\\\b\\\" -A25 content/schema.ts; grep -rn \\\"\\\\.photo\\\\b\\\\|person.photo\\\\|\\\\.message\\\" components app --include=*.tsx | head -20\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:50:27.299Z",
+      "lastAccessed": "2026-12-10T07:50:27.299Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:50:27.299Z"
+    },
+    "cmd-1796889033831": {
+      "key": "cmd-1796889033831",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && sed -n 95,126p content/schema.ts; grep -n \\\"Provenance = \\\" -A14 content/schema.ts; sed -n 85,130p components/site/cards.tsx\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:50:33.831Z",
+      "lastAccessed": "2026-12-10T07:50:33.831Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:50:33.831Z"
+    },
+    "cmd-1796889056123": {
+      "key": "cmd-1796889056123",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && python - <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:50:56.123Z",
+      "lastAccessed": "2026-12-10T07:50:56.123Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:50:56.123Z"
+    },
+    "cmd-1796889064521": {
+      "key": "cmd-1796889064521",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && sed -i 's/import { ArrowRight, CalendarDays, Images, Quote } from \\\"lucide-react\\\"/import { ArrowRight, CalendarDays, Images, Quote, UserRound } from \\\"lucide-react\\\"/; s/text-xs font-medium text-muted\\\">{t(\\\"admin.photoPending\\\")}/text-xs font-medium text-ink-muted\\\">{t(\\\"admin.photoPending\\\")}/' components/site/cards.tsx && sed -i 's/^  \\\"admin.message\\\": \\\"Message\\\",/  \\\"admin.message\\\": \\\"Message\\\",\\\\n  \\\"admin.photoPending\\\": \\\"Official photograph to be published\\\",/' locales/en.ts && sed -i 's/^  \\\"admin.message\\\": \\\"संदेश\\\",/  \\\"admin.message\\\": \\\"संदेश\\\",\\\\n  \\\"admin.photoPending\\\": \\\"आधिकारिक चित्र शीघ्र प्रकाशित होगा\\\",/' locales/hi.ts && grep -n photoPending locales/*.ts components/site/cards.tsx && sed -n 215,235p \\\"app/(web)/page.tsx\\\"\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:51:04.521Z",
+      "lastAccessed": "2026-12-10T07:51:04.521Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:51:04.521Z"
+    },
+    "cmd-1796889082556": {
+      "key": "cmd-1796889082556",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && grep -n '\\\"typecheck\\\"\\\\|\\\"test\\\"\\\\|\\\"build\\\"\\\\|\\\"e2e\\\"\\\\|\\\"lint\\\"' package.json; ls node_modules/.bin 2>/dev/null | grep -c . ; npx tsc --noEmit 2>&1 | tail -10\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:51:22.556Z",
+      "lastAccessed": "2026-12-10T07:51:22.556Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:51:22.556Z"
+    },
+    "cmd-1796889098679": {
+      "key": "cmd-1796889098679",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && sed -i 's|^    // Photograph pending confirmation, as above.|    // Photograph pending confirmation, as above.\\\\n    photoPosition: \\\"center top\\\",|; s|^    // former Chairman.s photo and message must not be shown under this name.|&\\\\n    photoPosition: \\\"center top\\\",|' content/people.ts && grep -c 'photoPosition: \\\"center top\\\"' content/people.ts && npx tsc --noEmit 2>&1 | tail -5 && pnpm test 2>&1 | tail -15\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:51:38.679Z",
+      "lastAccessed": "2026-12-10T07:51:38.679Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:51:38.679Z"
+    },
+    "cmd-1796889115618": {
+      "key": "cmd-1796889115618",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && head -20 content/content.test.ts && cat >> content/content.test.ts <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:51:55.618Z",
+      "lastAccessed": "2026-12-10T07:51:55.618Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:51:55.618Z"
+    },
+    "cmd-1796889192610": {
+      "key": "cmd-1796889192610",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && sed -i 's|^import { TeamPortrait } from \\\"./schema\\\"|import { people } from \\\"./people\\\"\\\\nimport { TeamPortrait } from \\\"./schema\\\"|' content/content.test.ts && pnpm test 2>&1 | grep -E \\\"leadership|^ℹ (pass|fail)\\\" && npx tsc --noEmit && npx eslint content components/site/cards.tsx 2>&1 | tail -5\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:53:12.610Z",
+      "lastAccessed": "2026-12-10T07:53:12.610Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:53:12.610Z"
+    },
+    "cmd-1796889223299": {
+      "key": "cmd-1796889223299",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && grep -n '\\\"dev\\\"' package.json; (npx next dev -p 3911 > /c/Users/sikar/AppData/Local/Temp/npp-scripts/dh-web.log 2>&1 &) ; for i in $(seq 1 60); do curl -s -o /dev/null -w \\\"%{http_code}\\\" http://localhost:3911/ 2>/dev/null | grep -q 200 && { echo up; break; }; sleep 2; done; tail -5 /c/Users/sikar/AppData/Local/Temp/npp-scripts/dh-web.log\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:53:43.299Z",
+      "lastAccessed": "2026-12-10T07:53:43.299Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:53:43.299Z"
+    },
+    "cmd-1796889247914": {
+      "key": "cmd-1796889247914",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && mkdir -p /c/Users/sikar/AppData/Local/Temp/npp-shots && cat > /c/Users/sikar/AppData/Local/Temp/npp-scripts/shots.cjs <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:54:07.914Z",
+      "lastAccessed": "2026-12-10T07:54:07.914Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:54:07.914Z"
+    },
+    "cmd-1796889289298": {
+      "key": "cmd-1796889289298",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && sed -i 's/chromium.launch()/chromium.launch({ channel: \\\"msedge\\\" })/' /c/Users/sikar/AppData/Local/Temp/npp-scripts/shots.cjs && node /c/Users/sikar/AppData/Local/Temp/npp-scripts/shots.cjs \\\"$PWD\\\" \\\"C:/Users/sikar/AppData/Local/Temp/npp-shots\\\" 2>&1 | tail -20; ls /c/Users/sikar/AppData/Local/Temp/npp-shots\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:54:49.298Z",
+      "lastAccessed": "2026-12-10T07:54:49.298Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:54:49.298Z"
+    },
+    "cmd-1796889310974": {
+      "key": "cmd-1796889310974",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && grep -n \\\"navy-[0-9]*:\\\" app/globals.css | head -12; grep -n \\\"\\\\.eyebrow\\\" -A6 app/globals.css; grep -rn \\\"tracking-\\\\[\\\\|tracking-wide\\\\|letter-spacing\\\" app/globals.css | head; grep -n \\\"lang=\\\" app/layout.tsx | head -3\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:55:10.974Z",
+      "lastAccessed": "2026-12-10T07:55:10.974Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:55:10.974Z"
+    },
+    "cmd-1796889323386": {
+      "key": "cmd-1796889323386",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && sed -n 245,258p app/globals.css; grep -rn \\\"tracking-\\\\[0\\\\.\\\\|tracking-wide\\\\|tracking-widest\\\" components app --include=*.tsx | wc -l\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:55:23.386Z",
+      "lastAccessed": "2026-12-10T07:55:23.386Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:55:23.386Z"
+    },
+    "cmd-1796889372909": {
+      "key": "cmd-1796889372909",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && sed -i 's/to-ivory-200 text-navy-300\\\"/to-ivory-200 text-navy-700\\\\/35\\\"/' components/site/cards.tsx && grep -c \\\"text-navy-700/35\\\" components/site/cards.tsx && cat >> app/globals.css <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:56:12.909Z",
+      "lastAccessed": "2026-12-10T07:56:12.909Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:56:12.909Z"
+    },
+    "cmd-1796889389300": {
+      "key": "cmd-1796889389300",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && sed -n 205,216p \\\"app/(web)/page.tsx\\\"; grep -rn \\\"PortraitCard\\\" app --include=*.tsx | grep -v import\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:56:29.300Z",
+      "lastAccessed": "2026-12-10T07:56:29.300Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:56:29.300Z"
+    },
+    "cmd-1796889445482": {
+      "key": "cmd-1796889445482",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && sed -n 26,31p \\\"app/(web)/administration/page.tsx\\\"; python - <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:57:25.482Z",
+      "lastAccessed": "2026-12-10T07:57:25.482Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:57:25.482Z"
+    },
+    "cmd-1796889466130": {
+      "key": "cmd-1796889466130",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && mkdir -p /c/Users/sikar/AppData/Local/Temp/npp-photos && cat > /c/Users/sikar/AppData/Local/Temp/npp-scripts/photos.cjs <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:57:46.130Z",
+      "lastAccessed": "2026-12-10T07:57:46.130Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:57:46.130Z"
+    },
+    "cmd-1796889478833": {
+      "key": "cmd-1796889478833",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project && S=$(find ik-nppdhanaura-apps/node_modules/.pnpm ik-nppshamli-apps/node_modules/.pnpm -maxdepth 1 -type d -name \\\"sharp@*\\\" 2>/dev/null | head -1); echo \\\"$S\\\"; [ -n \\\"$S\\\" ] && sed -i \\\"s#createRequire(process.argv\\\\[2\\\\] + \\\\\\\"/node_modules/next/package.json\\\\\\\")(\\\\\\\"sharp\\\\\\\")#require(\\\\\\\"$(cd \\\"$S/node_modules/sharp\\\" && pwd -W)\\\\\\\")#\\\" /c/Users/sikar/AppData/Local/Temp/npp-scripts/photos.cjs && node /c/Users/sikar/AppData/Local/Temp/npp-scripts/photos.cjs x \\\"C:/Users/sikar/AppData/Local/Temp/npp-photos\\\"\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:57:58.833Z",
+      "lastAccessed": "2026-12-10T07:57:58.833Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:57:58.833Z"
+    },
+    "cmd-1796889500077": {
+      "key": "cmd-1796889500077",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && ls docs && cat > docs/leadership.md <<'EOF'\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:58:20.077Z",
+      "lastAccessed": "2026-12-10T07:58:20.077Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:58:20.077Z"
+    },
+    "cmd-1796889569419": {
+      "key": "cmd-1796889569419",
+      "value": "{\"command\":\"cd /c/ringerlabs-books/project/ringerlabs-pro/moradabad-project/ik-nppdhanaura-apps/apps/web && npx next build 2>&1 | grep -v \\\"^\\\\s*$\\\" | tail -25\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:59:29.419Z",
+      "lastAccessed": "2026-12-10T07:59:29.419Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:59:29.419Z"
+    },
+    "cmd-1796889582604": {
+      "key": "cmd-1796889582604",
+      "value": "{\"command\":\"docker stop npp-import-test-pg >/dev/null && echo removed; ls \\\"C:/Users/sikar/.claude/projects/C--ringerlabs-books-project-ringerlabs-pro-moradabad-project-ik-nppshamli-apps/memory/\\\" 2>&1\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-10T07:59:42.604Z",
+      "lastAccessed": "2026-12-10T07:59:42.604Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-09T07:59:42.604Z"
+    }
+  },
+  "version": "3.0.0"
+}
