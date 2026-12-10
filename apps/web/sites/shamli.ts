@@ -88,9 +88,10 @@ export const shamli: SiteConfig = {
   // Leadership shown on the homepage and the Administration & Team page.
   // Names match the official contact page ("श्री अरविन्द कुमार संगल (अध्यक्ष)",
   // "श्री विनोद कुमार सोलंकी (अधिषासी अधिकारी)"); display spellings as approved by
-  // the project owner on 2026-12-10. No photograph or message has been
-  // supplied and verified yet, so a neutral placeholder is rendered and no
-  // message is shown — add `photo` / `message` here once approved.
+  // the project owner on 2026-12-10. Photographs supplied by the project owner;
+  // assignment corrected by the owner on 2026-12-10 (cropped 4:5,
+  // /public/shamli/officials). No
+  // approved message yet — add `message` here once supplied.
   // The 2020-era ward board (20 members; the portal now has 25 wards) stays
   // withheld until the current board is confirmed.
   officials: [
@@ -101,6 +102,12 @@ export const shamli: SiteConfig = {
       nameHi: "श्री अरविंद संगल",
       designation: "Chairman",
       designationHi: "अध्यक्ष",
+      photo: {
+        src: "/shamli/officials/arvind-sangal.jpg",
+        alt: "Shri Arvind Sangal, Chairman, Nagar Palika Parishad Shamli",
+        width: 640,
+        height: 800,
+      },
       source: `${REF}/contact.aspx`,
       reviewedOn: "2026-12-10",
       verified: true,
@@ -112,6 +119,12 @@ export const shamli: SiteConfig = {
       nameHi: "श्री विनोद कुमार सोलंकी",
       designation: "Executive Officer",
       designationHi: "अधिशासी अधिकारी",
+      photo: {
+        src: "/shamli/officials/vinod-kumar-solanki.jpg",
+        alt: "Shri Vinod Kumar Solanki, Executive Officer, Nagar Palika Parishad Shamli",
+        width: 236,
+        height: 295,
+      },
       source: `${REF}/contact.aspx`,
       reviewedOn: "2026-12-10",
       verified: true,

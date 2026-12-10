@@ -50,7 +50,7 @@ function OfficerRow({ data }: { data: OfficerRowProps }) {
           </div>
 
           {/* Officer Image Container - Fixed square/portrait display to look like Image 2 */}
-          <div className="relative mx-auto mb-6 aspect-square w-full max-w-[260px] overflow-hidden rounded-2xl border-2 border-slate-100 bg-slate-100 shadow-inner">
+          <div className="relative mx-auto mb-6 aspect-square w-full max-w-65 overflow-hidden rounded-2xl border-2 border-slate-100 bg-slate-100 shadow-inner">
             <Image
               src={data.imgSrc}
               alt={data.name}
